@@ -36,7 +36,7 @@ Bouton « 🔨 Casser le musée » → mode démolition par-dessus la page :
 
 ## Journal
 - 19:12 — #28 réservé, branche `defi-capgemini/casse-sites`, PR brouillon #32 ouverte.
-- 19:20 — concept validé. Branche `front/socle` (#3) mergée dans la nôtre (socle pas encore sur main).
+- 19:20 — concept validé. Branche `front/socle` (#3) mergée dans la nôtre (socle pas encore sur main ; remplacé par main à 23:10).
 - 19:32 — v1 jouable, testée dans le navigateur (casse, chute, sable, restaurer, tout réparer, Échap).
   39 tests verts, couverture 94,6 %, build OK.
 - 19:45 — v2 : briques supprimées, désintégration directe en particules (demande the_brucelee).
@@ -86,7 +86,8 @@ Bouton « 🔨 Casser le musée » → mode démolition par-dessus la page :
     mouvement sont dessinées une à une ; masques hors écran ignorés ; poids tenu à jour (O(1)).
   58 tests, couverture 98,1 %, build 16,5 Ko (6,9 Ko gzip).
 - 23:10 — **branché sur le vrai site** (main : frise, casino, chatbot, visite) ; on ne passe plus par la démo.
-  - main mergé dans la branche ; conflits du socle (#3 arrivé autrement sur main) : version de main gardée,
+  - main mergé dans la branche ; restes de l'ancien socle retirés (router, pages, salles : absents de main ;
+    seul `src/lib/dom.js` est gardé, utilisé par le casse-site). Conflits : version de main gardée,
     puis on remet seulement le bouton (nav de `index.html`, classe `entete__casse` dans `base.css`) et
     le chargement au clic (`src/main.js`).
   - ce qui flotte (fixe/collé : barre de progression, bouton du chatbot, décor, visite) ne se casse jamais.
