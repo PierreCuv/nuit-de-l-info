@@ -14,8 +14,11 @@ Le site **est** le musée : accueil (hall) → plan → salles → œuvres → b
    visitant. Fun, mais **ne doit jamais bloquer la lecture** (réduire/désactiver avec
    `prefers-reduced-motion` et un bouton).
 8. **Sortie** : « Et toi, qu'inventeras-tu ? » — appel à l'action / livre d'or.
+9. **Mécanique casino + IA** (défi CGI, fiche 06) : à intégrer *dans* le parcours (cartes d'inventions,
+   roue de parcours, paris réel/fiction), jamais posée dans un coin.
+10. **Gardien du musée** (défi Deliwrapp, fiche 09) : chatbot détective, optionnel, accessible depuis le hall.
 
-Ordre de livraison : 1-2-3 d'abord (musée minimal complet), puis le reste. Un musée minimal
+Ordre de livraison : 1-2-3 d'abord (puis 9 et 10, qui rapportent des points de défi) (musée minimal complet), puis le reste. Un musée minimal
 fini à 4h vaut mieux que 8 fonctions à moitié faites à 8h.
 
 ## Direction artistique (à acter en décision)

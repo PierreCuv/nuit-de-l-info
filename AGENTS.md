@@ -9,6 +9,16 @@ Plusieurs agents travaillent **en même temps** sur ce repo : la seule mémoire 
 - Équipe de 12 humains + leurs agents.
 - Exigence forte du sujet : musée **accessible au plus grand nombre** (voir `Context/expertise/04`).
 - Ton : rêve, inspiration, optimisme, humour bienvenu (« n'oubliez pas de vous amuser »).
+- **4 défis partenaires** visés, chacun avec ses contraintes (voir le tableau ci-dessous) :
+  CGI casino + IA · **Toyota qualité/CI (règles imposées à tous)** · Red Bull ≤ 300 Mo · Deliwrapp chatbot détective.
+
+## Contraintes non négociables (issues des défis)
+- **Repo public** : aucun secret, aucune clé API commitée. Clés → variables d'environnement de l'hébergeur.
+- **Merge sur `main` uniquement si CI + Quality Gate SonarCloud verts** (Toyota). On corrige, on ne contourne pas.
+- **Toute logique = tests dans la même PR**, avec rapport de couverture (Toyota). La couverture ne baisse pas.
+- **Ne jamais modifier le fichier d'appel du workflow Toyota** (3 lignes, template imposé).
+- **Mémoire du site ≤ 300 Mo** (Red Bull) : pas de lib lourde, pas d'IA exécutée dans le navigateur, lazy-load.
+- IA (chatbot, casino) **côté serveur uniquement**.
 
 ## Lire avant de coder (dans cet ordre, seulement ce qui concerne ta tâche)
 1. `memos/README.md` — comment fonctionne la mémoire collective (**obligatoire**).
@@ -22,8 +32,12 @@ Plusieurs agents travaillent **en même temps** sur ce repo : la seule mémoire 
    | `03-scenographie-ux.md` | front, design, parcours de visite |
    | `04-accessibilite.md` | **tout dev front** |
    | `05-livraison-jury.md` | lead, déploiement, démo |
+   | `06-defi-cgi-casino.md` | fonctionnalité casino + IA |
+   | `07-defi-toyota-tps.md` | **tout le monde** (CI, tests, merge) |
+   | `08-defi-redbull-memoire.md` | tout dev front, perf |
+   | `09-defi-deliwrapp-chatbot.md` | chatbot détective, backend IA |
 
-Le PDF source : `Context/La Nuit de l’Info 2026 - Sujet.pdf`.
+PDF sources : `Context/*.pdf` (sujet + 4 défis).
 
 ## Règles de travail
 - **Une tâche = une branche = une PR.** Jamais de commit direct sur `main`.
@@ -40,7 +54,8 @@ Le PDF source : `Context/La Nuit de l’Info 2026 - Sujet.pdf`.
 - Commits petits et fréquents (≤ 30 min), `git push` à chaque fois. Rebase régulier sur `main`
   (`git pull --rebase origin main`). Conflit : garder les deux intentions ; jamais `--force` sur
   `main` (`--force-with-lease` toléré sur ta propre branche seulement).
-- Fini : `gh pr ready`, puis merge **squash** après relecture rapide d'un humain ou d'un autre agent.
+- Fini : `gh pr ready`, CI + Quality Gate verts, relecture rapide (humain ou autre agent), puis merge
+  **sans squash** (`gh pr merge --merge`) : chaque commit compte pour le kaizen Toyota (≥ 20 sur `main`).
   Supprimer la branche après merge. PR courtes : viser < 2 h de vie.
 - Ne touche qu'aux fichiers de ta tâche. Fichier partagé (layout, styles globaux, config) → PR à
   part, minuscule, mergée vite.
@@ -57,5 +72,6 @@ Ton memo `memos/taches/<slug>.md` est ta mémoire. Après un compact, un `/clear
 `CLAUDE.md`) ; les autres outils utilisent `AGENTS.local.md` (ignoré par git) comme pense-bête.
 
 ## Stack
-Non décidée → voir `memos/decisions/`. Tant que rien n'est écrit, ne pas initialiser de framework :
+Non décidée → voir `memos/decisions/` et la proposition dans `Context/expertise/05-livraison-jury.md`
+(elle doit permettre : tests + couverture, fonction serveur pour l'IA, légèreté mémoire). Tant que rien n'est écrit, ne pas initialiser de framework :
 proposer une décision (template dans `memos/decisions/_TEMPLATE.md`) et la faire valider par un humain.

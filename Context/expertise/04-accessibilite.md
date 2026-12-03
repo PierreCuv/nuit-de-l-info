@@ -18,6 +18,12 @@ Cible : **WCAG 2.2 niveau AA** (base du RGAA français). À respecter par **chaq
 - Responsive jusqu'à 320 px de large, zoom 200 % sans perte.
 - Formulaires (livre d'or) : `<label>` liés, erreurs en texte.
 
+## Cas des défis
+- Casino (CGI, dont le thème est justement l'ergonomie et l'accessibilité) : cartes/roue utilisables au clavier,
+  résultat annoncé en texte (`aria-live`), sons **coupés par défaut**, pas de hasard qui bloque un contenu.
+- Chatbot (Deliwrapp) : `aria-live="polite"`, champ labellisé, bouton « Quitter » toujours accessible,
+  jamais obligatoire pour visiter.
+
 ## Plus (« au plus grand nombre »)
 - Texte en langage clair ; option **FALC** pour quelques œuvres.
 - Mode texte agrandi / thème contraste élevé (`prefers-contrast`, `prefers-color-scheme`).
