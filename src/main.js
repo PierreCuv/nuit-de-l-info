@@ -18,4 +18,11 @@ async function afficher() {
 }
 
 addEventListener('hashchange', afficher);
+
+// Défi Capgemini : le mode démolition n'est téléchargé qu'au premier clic (budget Red Bull).
+const boutonCasse = document.getElementById('casse-site');
+boutonCasse?.addEventListener('click', async () => {
+  const { activerCasseSite } = await import('./components/casse-site.js');
+  activerCasseSite({ retourFocus: boutonCasse });
+});
 afficher();
