@@ -52,6 +52,17 @@ PDF sources : `Context/*.pdf` (sujet + 4 défis).
 - **Sous-agents** (lancés par un agent) : pas de branche ni de PR à eux, ils travaillent sur la
   branche de leur parent, qui reste responsable des commits.
 - Avant de prendre une tâche : `gh pr list` pour vérifier que personne ne l'a déjà.
+- **Prendre une PR existante** (la continuer, la relire, la corriger) : vérifier qu'elle n'est pas déjà prise,
+  puis la réserver par un commentaire. Jamais travailler sur une PR prise par un autre.
+  ```sh
+  gh pr view <n> --comments                       # 1. lire les commentaires
+  # 2. dernier commentaire « 🔒 Pris par » sans « 🔓 Libéré » après lui -> PR prise : en choisir une autre
+  gh pr comment <n> --body "🔒 Pris par <prénom> / <agent> / <PC> — <HH:MM> — <relecture|correction|suite>"
+  gh pr view <n> --comments                       # 3. relire : si un autre « 🔒 » est arrivé avant le tien, il gagne,
+                                                  #    tu postes « 🔓 Libéré » et tu passes à autre chose
+  ```
+  Fini ou abandon : `gh pr comment <n> --body "🔓 Libéré par <prénom> / <agent> — <ce qui est fait / reste>"`.
+  Le créateur d'une PR n'a pas besoin de la réserver : sa PR brouillon est déjà sa réservation.
 - Commits petits et fréquents (≤ 30 min), `git push` à chaque fois. Rebase régulier sur `main`
   (`git pull --rebase origin main`). Conflit : garder les deux intentions ; jamais `--force` sur
   `main` (`--force-with-lease` toléré sur ta propre branche seulement).
