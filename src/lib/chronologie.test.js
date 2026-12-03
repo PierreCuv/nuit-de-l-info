@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  epoqueDe, validerFiche, trierFiches, grouperParAnnee, slugifier, creerFiche,
+  epoqueDe, validerFiche, trierFiches, slugifier, creerFiche,
 } from './chronologie.js';
 
 const fiche = (extra = {}) => ({
@@ -30,8 +30,14 @@ describe('validerFiche', () => {
     expect(validerFiche(fiche({ annee: '2030' }))).toHaveLength(1);
   });
 
-  it('refuse une catégorie inconnue', () => {
+  it('refuse une catégorie inconnue, y compris une clé du prototype', () => {
     expect(validerFiche(fiche({ categorie: 'magie' }))[0]).toContain('categorie inconnue');
+    expect(validerFiche(fiche({ categorie: 'toString' }))[0]).toContain('categorie inconnue');
+  });
+
+  it('accepte seulement une source http(s)', () => {
+    expect(validerFiche(fiche({ source: 'javascript:alert(1)' }))).toEqual(['source doit être une URL http(s)']);
+    expect(validerFiche(fiche({ source: 'http://exemple.org' }))).toEqual([]);
   });
 
   it('exige une source pour le réel seulement', () => {
@@ -44,22 +50,12 @@ describe('validerFiche', () => {
   });
 });
 
-describe('trierFiches / grouperParAnnee', () => {
+describe('trierFiches', () => {
   const desordre = [fiche({ titre: 'B', annee: 2040 }), fiche({ titre: 'A', annee: 2040 }), fiche({ titre: 'C', annee: 2031 })];
 
   it('trie par année puis par titre, sans modifier l\'entrée', () => {
     expect(trierFiches(desordre).map((f) => f.titre)).toEqual(['C', 'A', 'B']);
     expect(desordre[0].titre).toBe('B');
-  });
-
-  it('regroupe par année dans l\'ordre', () => {
-    const groupes = grouperParAnnee(desordre);
-    expect(groupes.map((g) => g.annee)).toEqual([2031, 2040]);
-    expect(groupes[1].fiches).toHaveLength(2);
-  });
-
-  it('renvoie une liste vide sans fiche', () => {
-    expect(grouperParAnnee([])).toEqual([]);
   });
 });
 
@@ -81,6 +77,10 @@ describe('creerFiche', () => {
     const { contenu } = creerFiche(fiche({ source: '', alt: '' }));
     expect(contenu).not.toHaveProperty('source');
     expect(contenu).not.toHaveProperty('alt');
+  });
+
+  it('refuse un titre qui donnerait un nom de fichier vide', () => {
+    expect(() => creerFiche(fiche({ titre: '!!!' }))).toThrow('titre sans lettre ni chiffre');
   });
 
   it('lève une erreur lisible si la fiche est invalide', () => {

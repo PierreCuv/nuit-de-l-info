@@ -1,4 +1,4 @@
-// Logique pure de la frise déroulante : validation, tri, regroupement, création de fiche.
+// Logique pure des fiches de la frise : validation, tri, création de fiche.
 
 export const ANNEE_DEBUT = 2026;
 export const ANNEE_FIN = 2046;
@@ -35,30 +35,17 @@ export function validerFiche(fiche) {
   if (!Number.isInteger(fiche?.annee) || fiche.annee < ANNEE_DEBUT || fiche.annee > ANNEE_FIN) {
     erreurs.push(`annee doit être un entier entre ${ANNEE_DEBUT} et ${ANNEE_FIN}`);
   }
-  if (!(fiche?.categorie in CATEGORIES)) {
+  if (!Object.hasOwn(CATEGORIES, String(fiche?.categorie))) {
     erreurs.push(`categorie inconnue (${Object.keys(CATEGORIES).join(', ')})`);
   }
   if (epoqueDe(fiche?.annee) === 'reel' && !fiche?.source) erreurs.push('source obligatoire pour un événement réel');
+  if (fiche?.source !== undefined && !/^https?:\/\//.test(fiche.source)) erreurs.push('source doit être une URL http(s)');
   return erreurs;
 }
 
 /** Tri par année puis par titre (ordre stable et prévisible). */
 export function trierFiches(fiches) {
   return [...fiches].sort((a, b) => a.annee - b.annee || a.titre.localeCompare(b.titre, 'fr'));
-}
-
-/**
- * Regroupe des fiches par année, dans l'ordre chronologique.
- * @returns {{ annee: number, fiches: object[] }[]}
- */
-export function grouperParAnnee(fiches) {
-  const groupes = [];
-  for (const fiche of trierFiches(fiches)) {
-    const dernier = groupes.at(-1);
-    if (dernier?.annee === fiche.annee) dernier.fiches.push(fiche);
-    else groupes.push({ annee: fiche.annee, fiches: [fiche] });
-  }
-  return groupes;
 }
 
 /** « Fusion à Brest ! » -> « fusion-a-brest » */
@@ -80,6 +67,8 @@ export function creerFiche(entree) {
   const contenu = { ...entree, annee: Number(entree.annee) };
   for (const champ of ['source', 'alt']) if (!contenu[champ]) delete contenu[champ];
   const erreurs = validerFiche(contenu);
+  const slug = slugifier(String(contenu.titre ?? ''));
+  if (!slug) erreurs.push('titre sans lettre ni chiffre');
   if (erreurs.length > 0) throw new Error(erreurs.join(' ; '));
-  return { nom: `${contenu.annee}-${slugifier(contenu.titre)}.json`, contenu };
+  return { nom: `${contenu.annee}-${slug}.json`, contenu };
 }
