@@ -141,7 +141,8 @@ describe('verrous de la frise', () => {
     const ol = frise();
     const bandeau = installerVerrous(ol, magasin);
     expect(ol.querySelectorAll('.etape--verrouillee')).toHaveLength(20);
-    expect(bandeau.textContent).toContain('1/21');
+    expect(bandeau.textContent).toContain('Cartes gagnées 1 / 21');
+    expect(bandeau.textContent).not.toContain('restaurés'); // réservé au compteur de la frise
     const verrouillee = ol.querySelectorAll('.etape')[1].querySelector('.carte');
     expect(verrouillee.getAttribute('aria-label')).toContain('2027');
     expect(verrouillee.querySelector('.carte__contenu').getAttribute('aria-hidden')).toBe('true');
@@ -150,6 +151,7 @@ describe('verrous de la frise', () => {
     expect(ol.querySelector('.verrou')).toBeNull();
     expect(verrouillee.getAttribute('aria-labelledby')).toBe('carte-2027');
     expect(bandeau.querySelector('button').hidden).toBe(true);
+    expect(bandeau.textContent).toContain('Toutes les cartes sont débloquées');
   });
 
   it('ignore les éléments qui ne sont pas des cartes', () => {
