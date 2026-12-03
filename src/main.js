@@ -5,6 +5,9 @@ import { monterChatbot } from './components/chatbot.js';
 import { installerCasseSite } from './components/casse-site-lanceur.js';
 import { monterMascotte } from './components/mascotte.js';
 import { installerVisite } from './components/visite.js';
+import { installerSouvenirs } from './components/souvenirs.js';
+import { afficherSortie } from './components/sortie.js';
+import { installerDoom } from './components/doom.js';
 
 /**
  * Construit la frise verticale dans `liste` et fait apparaître les étapes au fur et à mesure du défilement.
@@ -24,6 +27,7 @@ export function afficherFrise(liste) {
       for (const e of entrees) {
         if (e.isIntersecting) {
           e.target.classList.add('visible');
+          e.target.dispatchEvent(new Event('visible', { bubbles: true })); // écouté par les souvenirs
           observateur.unobserve(e.target);
         }
       }
@@ -49,7 +53,7 @@ export function suivreProgression(barre) {
 const liste = document.getElementById('frise');
 if (liste) {
   afficherFrise(liste);
-  installerVisite(liste);
+  installerSouvenirs(liste, installerVisite(liste));
 }
 const barre = document.getElementById('progression');
 if (barre) suivreProgression(barre);
@@ -62,3 +66,7 @@ if (avatarPied) installerCasino({ pied: avatarPied, frise: liste });
 
 // Défi Capgemini : bouton de la nav + un bouton dans chaque fenêtre (le jeu est chargé au clic).
 installerCasseSite(document.getElementById('casse-site'));
+
+const sortie = document.getElementById('sortie');
+if (sortie) afficherSortie(sortie);
+installerDoom(); // easter egg : « iddqd » ou 3 mensonges dans le formulaire de sortie (musee:doom)

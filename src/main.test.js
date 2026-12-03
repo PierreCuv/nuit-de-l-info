@@ -41,10 +41,13 @@ describe('afficherFrise', () => {
     expect(observe).toHaveBeenCalledTimes(21);
 
     const [premiere, seconde] = ol.children;
+    const vues = [];
+    ol.addEventListener('visible', (ev) => vues.push(ev.target));
     rappel([{ isIntersecting: true, target: premiere }, { isIntersecting: false, target: seconde }]);
     expect(premiere.classList.contains('visible')).toBe(true);
     expect(seconde.classList.contains('visible')).toBe(false);
     expect(unobserve).toHaveBeenCalledWith(premiere);
+    expect(vues).toEqual([premiere]); // les souvenirs écoutent cet événement
   });
 });
 
@@ -56,6 +59,7 @@ describe('chargement de la page', () => {
     await import('./main.js');
     expect(document.querySelectorAll('#frise .carte')).toHaveLength(21);
     expect(document.querySelector('nav.visite')?.nextElementSibling?.id).toBe('frise');
+    expect(document.querySelector('nav.visite .souvenirs__compteur')).not.toBeNull();
     document.body.replaceChildren();
     vi.unstubAllGlobals();
   });

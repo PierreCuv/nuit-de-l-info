@@ -1,0 +1,33 @@
+/* Sortie du musée : appel à l'action + formulaire d'idée. Réutilise les variables de base.css. */
+.sortie { max-width: 40rem; margin: 0 auto; padding: 2rem 1rem 4rem; text-align: center; }
+.sortie h2 { font-size: clamp(1.5rem, 4vw, 2.2rem); color: var(--jaune); margin: 0 0 .5rem; }
+.sortie__statut { min-height: 1.5rem; color: var(--texte-doux); }
+.sortie__statut a { color: var(--jaune); }
+
+.bouton {
+  display: inline-block; padding: .75rem 1.5rem; border: 2px solid var(--jaune); border-radius: 999px;
+  background: var(--jaune); color: var(--nuit); font: inherit; font-weight: 700; cursor: pointer;
+}
+.bouton:hover { filter: brightness(1.1); }
+.bouton--discret { background: transparent; color: var(--texte); border-color: var(--bordure); }
+
+.dialogue {
+  width: min(32rem, calc(100% - 2rem)); padding: 1.5rem; border: 2px solid var(--bordure); border-radius: var(--rayon);
+  background: var(--bleu); color: var(--texte); text-align: left;
+}
+.dialogue--petit { width: min(22rem, calc(100% - 2rem)); text-align: center; }
+.dialogue::backdrop { background: rgb(5 15 44 / .8); }
+.dialogue h3 { margin-top: 0; color: var(--jaune); }
+
+.champ { margin-bottom: 1rem; }
+.champ label { display: block; margin-bottom: .25rem; font-weight: 600; }
+.champ select, .champ input, .champ textarea {
+  width: 100%; padding: .6rem; font: inherit; color: var(--texte); background: var(--nuit);
+  border: 2px solid var(--bordure); border-radius: .5rem;
+}
+.champ [aria-invalid="true"] { border-color: #ff9d9d; }
+.champ__erreur { margin: .25rem 0 0; color: #ffb3b3; font-weight: 600; }
+.champ__erreur:empty { display: none; }
+
+.sortie__aide { color: var(--texte-doux); font-size: .9rem; }
+.sortie__actions { display: flex; gap: .75rem; flex-wrap: wrap; }
