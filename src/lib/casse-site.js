@@ -15,8 +15,8 @@ export const GRAVITE = 1;
 export const VITESSE_MAX = 14;
 /** Délai (en pas) par cellule de distance à l'impact : vitesse de l'onde de désintégration. */
 export const ONDE = 0.05;
-/** Chance, à chaque pas, qu'un grain sans appui se détache du tas (un peu de hasard = bord irrégulier). */
-export const DETACHEMENT = 0.85;
+/** Nombre de cellules qu'un grain peut dévaler en se posant : le tas garde une pente naturelle (~45°). */
+export const ROULADE = 32;
 
 /**
  * @param {number} largeur en cellules
@@ -190,16 +190,34 @@ function voler(monde, g, k) {
   if (g.vy >= 0 && appui) atterrir(monde, g, k);
 }
 
-/** La particule se pose dans la grille, sur la première case libre en remontant. */
+/** La particule se pose dans la grille, sur la première case libre en remontant, puis dévale la pente. */
 function atterrir(monde, g, k) {
   const x = Math.round(g.x);
   for (let y = Math.min(Math.round(g.y), monde.hauteur - 1); y >= 0; y--) {
     if (monde.grille[y * monde.largeur + x] !== 0) continue;
-    Object.assign(g, { x, y, vx: 0, vy: 0, etat: 'sable' });
-    poser(monde, k, x, y);
+    Object.assign(g, { ...rouler(monde, x, y), vx: 0, vy: 0, etat: 'sable' });
+    poser(monde, k, g.x, g.y);
     return;
   }
   g.etat = 'retour'; // plus de place sur l'écran : elle rentre chez elle
+}
+
+/**
+ * Un grain qui tombe sur une pente ne s'arrête pas net : il roule en diagonale tant qu'il y a de la place.
+ * Sans ça, une pluie dense s'empile en colonnes à bords verticaux (pas réaliste).
+ */
+function rouler(monde, x, y) {
+  const { largeur, grille, sol, alea } = monde;
+  for (let i = 0; i < ROULADE && y + 1 < sol; i++) {
+    const dessous = (y + 1) * largeur;
+    if (grille[dessous + x] === 0) break; // dans le vide : le sable le fera tomber au pas suivant
+    const libre = (nx) => nx >= 0 && nx < largeur && grille[dessous + nx] === 0 && grille[y * largeur + nx] === 0;
+    const [gauche, droite] = [libre(x - 1), libre(x + 1)];
+    if (!gauche && !droite) break;
+    x += gauche && droite ? (alea() < 0.5 ? -1 : 1) : gauche ? -1 : 1;
+    y++;
+  }
+  return { x, y };
 }
 
 function poser(monde, k, x, y) {
@@ -227,10 +245,9 @@ function coulerSable(monde) {
       const k = grille[ligne + x];
       if (k === 0) continue;
       if (grille[dessous + x] === 0) {
-        // Plus rien dessous (ex. le sol est descendu) : le grain se détache et tombe en chute libre.
-        // Tout le tas part presque ensemble, mais chaque grain avec sa propre vitesse de départ :
-        // il s'éboule en se dispersant au lieu de glisser d'un bloc.
-        if (alea() > DETACHEMENT) continue;
+        // Plus rien dessous (ex. le sol est descendu) : le grain tombe en chute libre. Les lignes vont du bas
+        // vers le haut, donc toute la colonne part dans le même pas (sinon le tas se vide par le dessous
+        // et reste suspendu en falaise) ; chaque grain a sa propre vitesse : le tas se disperse en tombant.
         grille[ligne + x] = 0;
         lignes[y]--;
         Object.assign(grains[k - 1], { etat: 'vol', vx: (alea() - 0.5) * 0.8, vy: alea() * 2 });

@@ -214,12 +214,49 @@ describe('casse-site : sol qui suit le défilement', () => {
     desintegrer(monde, 'a', { x: 10, y: 2, l: 20, h: 10 }, { x: 20, y: 5 });
     avancerN(monde, 200);
     definirSol(monde, 190);
-    avancerN(monde, 12);
+    avancerN(monde, 1);
+    // Tout le tas part dans le même pas : rien ne reste suspendu à l'ancienne hauteur (pas de falaise).
+    expect(etats(monde).every((e) => e === 'vol')).toBe(true);
+    avancerN(monde, 11);
     const enChute = monde.grains.filter((g) => g.etat === 'vol');
     expect(enChute.length).toBeGreaterThan(10);
     expect(new Set(enChute.map((g) => g.vy)).size).toBeGreaterThan(3); // chacun accélère à son rythme
     expect(grilleCoherente(monde)).toBe(true);
     avancerN(monde, 300);
     expect(monde.grains.every((g) => g.etat === 'sable' && g.y > 150)).toBe(true);
+  });
+});
+
+describe('casse-site : forme du tas', () => {
+  it('après un éboulement, le tas retombe en pente douce, sans colonne ni falaise', () => {
+    let graine = 7;
+    const alea = () => ((graine = (graine * 1103515245 + 12345) % 2147483648) / 2147483648);
+    const monde = creerMonde(120, 400, alea);
+    definirSol(monde, 100);
+    desintegrer(monde, 'gros', { x: 40, y: 10, l: 40, h: 50 }, { x: 60, y: 30 }); // un gros bloc au milieu
+    avancerN(monde, 300);
+    definirSol(monde, 380); // on défile vers le bas
+    avancerN(monde, 120);
+    expect(etats(monde).every((e) => e === 'sable')).toBe(true);
+    expect(grilleCoherente(monde)).toBe(true);
+    const hauteurs = new Array(monde.largeur).fill(0);
+    for (const g of monde.grains) hauteurs[g.x] = Math.max(hauteurs[g.x], monde.sol - g.y);
+    const marches = hauteurs.slice(1).map((h, x) => Math.abs(h - hauteurs[x]));
+    expect(Math.max(...marches)).toBeLessThanOrEqual(2); // d'une colonne à l'autre, jamais de mur
+  });
+
+  it('un trou creusé dans le tas est comblé : le sable voisin glisse en diagonale', () => {
+    let graine = 3;
+    const alea = () => ((graine = (graine * 1103515245 + 12345) % 2147483648) / 2147483648);
+    const monde = creerMonde(80, 60, alea);
+    desintegrer(monde, 'tas', { x: 20, y: 30, l: 40, h: 20 }, { x: 40, y: 59 });
+    avancerN(monde, 200);
+    const avant = new Map(monde.grains.map((g) => [g, g.x]));
+    restaurer(monde, 40, 58, 4); // on retire les grains au fond du tas
+    avancerN(monde, 60);
+    const restes = monde.grains.filter((g) => g.etat === 'sable');
+    expect(restes.some((g) => g.x !== avant.get(g))).toBe(true); // des grains ont glissé de côté
+    expect(grilleCoherente(monde)).toBe(true);
+    expect(restes.every((g) => g.y + 1 >= monde.sol || monde.grille[(g.y + 1) * monde.largeur + g.x] !== 0)).toBe(true);
   });
 });

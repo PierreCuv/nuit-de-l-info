@@ -47,7 +47,7 @@ Bouton « 🔨 Casser le musée » → mode démolition par-dessus la page :
   Optimisé : vol sans détection au-dessus du sable, sable stable sans hasard → 260 000 particules
   (écran 1080p entier) : 5 ms/pas en moyenne (avant 35). 46 tests, couverture 97 %, build 11 Ko.
 - 20:20 — sol qui descend : le tas glissait en bloc (1 cellule/pas). Maintenant un grain sans appui
-  se détache en chute libre (`DETACHEMENT` = 0,5 de chance par pas, jamais juste après celui du dessous)
+  se détache en chute libre (0,5 de chance par pas, jamais juste après celui du dessous ; retiré à 21:05)
   → pluie fluide. Tas de 6 000 grains descendu de 1 000 px : reposé en 1,9 s. 47 tests, couverture 97 %.
 - 20:40 — « trop 1 par 1 » : chaque grain sans appui part à 85 % par pas, avec sa propre vitesse de départ
   → le tas s'éboule presque d'un coup en se dispersant (reposé en 1,15 s, >100 vitesses différentes).
@@ -56,6 +56,10 @@ Bouton « 🔨 Casser le musée » → mode démolition par-dessus la page :
   couleur stockée sur le grain. 47 tests, couverture 97 %, build 11,9 Ko.
 - 20:50 — bug : traits et contours restés à l'écran après « Tout casser » = pixels trop pâles pour
   faire une particule (bords anticrénelés). Le masque ne garde que les cellules qui ont une particule.
+- 21:05 — « ça tombe de haut, pas réaliste » : falaises verticales. Cause : le tas se vidait par le dessous
+  (un grain resté accroché retenait toute sa colonne) → reste suspendu 1 s+. Maintenant toute la partie
+  sans appui part dans le même pas (vitesses variées = dispersion), et un grain qui se pose **dévale la
+  pente** (`rouler`, jusqu'à `ROULADE` = 32 cellules) → tas en pente naturelle. 49 tests, couverture 97,2 %.
 
 ## Essayé / échoué
 - v1 en briques (8×4 cellules) : jugé moins joli que des particules directes → remplacé en v2.
@@ -63,6 +67,8 @@ Bouton « 🔨 Casser le musée » → mode démolition par-dessus la page :
 - `src/main.test.js` (socle) est instable (~1/3) : attend la salle avec setTimeout(0). Pas notre fichier.
 - Sable qui descend d'une cellule par pas quand le sol bouge : le tas glisse en bloc, pas fluide.
 - Chute libre « un grain sur deux, jamais juste après celui du dessous » : effet goutte-à-goutte, moche.
+- Détachement au hasard (50 % puis 85 % par pas) : le tas se vide par le dessous et reste en falaise.
+- Grain qui s'arrête net à l'atterrissage : une pluie dense monte en colonne → il doit rouler.
 - Masque mis à jour par particule (clearRect/drawImage) : des milliers d'opérations canvas par image.
 - Physique à 1 pas par image : trop lent sur un écran à 30 Hz → pas fixe de 60/s (`PAS_MS`).
 - Fond hérité du parent (ex. dégradé) : faux rendu → on ne dessine que le fond propre de l'élément ;
