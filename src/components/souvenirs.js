@@ -42,7 +42,8 @@ export function installerSouvenirs(liste, hote) {
   }
 
   const restaurer = (ev) => {
-    const etape = ev.target.closest?.('.etape.effacee');
+    // Carte verrouillée par le casino : son contenu est caché, elle ne compte pas encore.
+    const etape = ev.target.closest?.('.etape.effacee:not(.etape--verrouillee)');
     if (!etape) return;
     etape.classList.remove('effacee');
     etat.restaures.add(Number(etape.dataset.annee));

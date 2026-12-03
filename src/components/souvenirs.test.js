@@ -40,6 +40,8 @@ describe('installerSouvenirs', () => {
     etape(2029).querySelector('h2').click();
     etape(2026).querySelector('.carte').focus(); // réel : rien à restaurer
     etape(2027).querySelector('.carte').focus(); // déjà restaurée : pas de doublon
+    etape(2030).classList.add('etape--verrouillee');
+    etape(2030).querySelector('.carte').focus(); // verrouillée par le casino : pas encore
 
     for (const a of [2027, 2028, 2029]) expect(etape(a).classList.contains('effacee')).toBe(false);
     expect(compteur.textContent).toBe('Souvenirs restaurés : 3 / 20');
