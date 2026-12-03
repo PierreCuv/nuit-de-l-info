@@ -2,9 +2,10 @@ import { lireRoute } from './router.js';
 import { hall } from './pages/hall.js';
 import { plan } from './pages/plan.js';
 import { salle } from './pages/salle.js';
+import { frise } from './pages/frise.js';
 import { introuvable } from './pages/introuvable.js';
 
-const pages = { hall, plan, salle, introuvable };
+const pages = { hall, plan, salle, frise, introuvable };
 const main = document.getElementById('contenu');
 
 async function afficher() {

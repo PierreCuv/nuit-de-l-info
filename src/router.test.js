@@ -6,6 +6,8 @@ describe('lireRoute', () => {
     ['', { page: 'hall' }],
     ['#/', { page: 'hall' }],
     ['#/plan', { page: 'plan' }],
+    ['#/frise', { page: 'frise' }],
+    ['#/hall', { page: 'introuvable' }],
     ['#/salle/espace', { page: 'salle', id: 'espace' }],
     ['#/salle', { page: 'introuvable' }],
     ['#/nimporte/quoi/la', { page: 'introuvable' }],
