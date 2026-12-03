@@ -1,5 +1,5 @@
 ---
-statut: en-cours
+statut: fini
 proprietaire: Hugo / Claude Code / PC perso
 debut: 2026-12-03 21:49
 ---
@@ -43,6 +43,10 @@ Fini = tout jouable au clavier, tests verts, build OK.
 - 
 
 ## Pour la suite
-- IA serveur à faire : `api/casino.js` qui réutilise `appelerLLM` de `api/chat.js` (dans `develop`, PR #36,
-  pas encore dans `main`). Contrat : POST `{ faits }` → `{ texte }`. Sans lui, le repli s'affiche (aucune casse).
+- PR #42 prête à relire. Reste pour fermer l'issue #14 : la partie serveur de l'IA.
+  `api/casino.js` qui réutilise `appelerLLM` de `api/chat.js` (dans `develop`, PR #36, pas encore dans `main`).
+  Contrat attendu par `src/components/casino/ia.js` : POST `/api/casino` `{ faits }` → `{ texte }`.
+  Sans lui, le croupier dit la phrase de repli (même probabilité) : rien ne casse.
 - Clé OpenRouter (modèle `:free`) dans les variables de l'hébergeur : LLM_API_URL / LLM_API_KEY / LLM_MODEL.
+- Bonus CGI (#15) : 404 « Mise perdue », sons, mode aléatoire.
+- Fichier partagé touché : `src/main.js` (2 lignes : le chibi remplace l'avatar statique du pied de page).
