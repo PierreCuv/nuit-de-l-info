@@ -79,33 +79,45 @@ describe('casse-site : mode démolition', () => {
     expect(document.querySelectorAll('[style*="hidden"]')).toHaveLength(0);
   });
 
-  it('casse un élément, le fait tomber, le pulvérise puis le répare', () => {
-    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({ left: 16, top: 16, width: 64, height: 16 });
+  it('désintègre un élément en particules, puis le restaure', () => {
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({ left: 16, top: 16, right: 80, bottom: 32, width: 64, height: 16 });
     vi.spyOn(document, 'createRange').mockReturnValue({ setStart() {}, setEnd() {}, getBoundingClientRect: () => ({ left: 16, top: 16, width: 30, height: 16 }) });
     const titre = document.querySelector('h1');
-    document.elementFromPoint = () => titre;
+    const elementFromPoint = vi.fn(() => titre);
+    document.elementFromPoint = elementFromPoint;
     const toile = document.querySelector('.casse-site-toile');
-    const cliquer = (x, y) => toile.dispatchEvent(new MouseEvent('click', { clientX: x, clientY: y, bubbles: true }));
+    const pointeur = (type, x, y) => toile.dispatchEvent(new MouseEvent(type, { clientX: x, clientY: y, buttons: 1, bubbles: true }));
     const annonce = () => barre().querySelector('[aria-live]').textContent;
+    const jouer = (debut, n) => { for (let t = debut; t < debut + n; t++) rappel(t * 17); };
 
-    cliquer(20, 20); // le marteau casse le titre
+    pointeur('pointerdown', 20, 20); // le marteau frappe le titre
     expect(titre.style.visibility).toBe('hidden');
-    expect(annonce()).toMatch(/Le titre cassé en \d+ briques/);
+    expect(annonce()).toMatch(/Le titre part en poussière : \d+ particules/);
 
-    for (let t = 0; t < 400; t++) rappel(t * 17); // ~7 s de jeu : tout est tombé au sol
-    cliquer(20, innerHeight - 4);
-    expect(annonce()).toBe('Brique pulvérisée en sable !');
+    pointeur('pointerdown', 20, 20); // 2e coup au même endroit : il détache des particules, il ne casse rien d'autre
+    expect(elementFromPoint).toHaveBeenCalledTimes(1);
 
+    jouer(0, 400); // ~7 s : tout est retombé en sable
     bouton_('Restaurer').click();
-    cliquer(20, innerHeight - 4);
-    expect(annonce()).toMatch(/morceaux retournent/);
+    pointeur('pointerdown', 48, innerHeight - 2);
+    for (let x = 0; x < innerWidth; x += 10) pointeur('pointermove', x, innerHeight - 2); // on glisse comme un pinceau
+    expect(annonce()).toMatch(/particules retournent à leur place/);
 
     bouton_('Tout réparer').click();
-    for (let t = 400; t < 800; t++) rappel(t * 17);
+    jouer(400, 400);
     expect(titre.style.visibility).toBe('');
     expect(annonce()).toBe('Un morceau du musée est réparé.');
 
     document.dispatchEvent(new Event('visibilitychange'));
     quitter();
+  });
+
+  it('quitter en pleine démolition rend tous les éléments visibles', () => {
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({ left: 16, top: 16, right: 80, bottom: 32, width: 64, height: 16 });
+    vi.spyOn(document, 'createRange').mockReturnValue({ setStart() {}, setEnd() {}, getBoundingClientRect: () => ({ left: 16, top: 16, width: 30, height: 16 }) });
+    bouton_('hasard').click();
+    expect(document.querySelector('main [style*="hidden"]')).not.toBeNull();
+    quitter();
+    expect(document.querySelector('main [style*="hidden"]')).toBeNull();
   });
 });

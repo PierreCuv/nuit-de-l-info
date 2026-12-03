@@ -10,23 +10,24 @@ Casse-briques détourné : on casse le site lui-même, intégré au musée, jama
 Fini quand : jouable au clavier, annonces `aria-live`, physique testée dans `src/lib/`, boucle stoppée
 hors page / onglet caché, `npm test` + `npm run build` OK.
 
-## Concept retenu (choix de the_brucelee, 19:20)
+## Concept retenu (the_brucelee, v2 19:45 : particules directes, plus de briques)
 Bouton « 🔨 Casser le musée » → mode démolition par-dessus la page :
-1. **Marteau** sur un élément du site → il se découpe en briques (avec son texte, ses couleurs)
-   qui tombent **une par une** comme un mur qui s'écroule.
-2. **Marteau** sur une brique tombée → elle explose en **sable** qui coule et s'entasse (type falling sand).
-3. **Restaurer** : les particules / briques cliquées retournent à leur place ; un élément dont toutes les
-   pièces sont revenues réapparaît. **Tout réparer** remet tout. Échap / Quitter = tout réparé.
+1. **Marteau** sur un élément → il se désintègre en particules (2 px, vraies couleurs), en **onde** depuis
+   le point d'impact ; les particules sont projetées puis retombent en **sable** qui s'entasse.
+2. **Marteau** sur le sable ou sur un élément qui s'effrite → souffle / détache les particules proches.
+3. **Restaurer** (clic ou glisser comme un pinceau) : les particules touchées retournent à leur place ;
+   l'élément réapparaît quand il est complet. **Tout réparer** remet tout. Échap / Quitter = tout réparé.
 
 ## Principes
 - **Léger** : 0 dépendance, un `<canvas>`, module chargé au clic (`import()`), ~10 Ko JS + 1 Ko CSS.
-- **Normalisé** : logique pure `src/lib/casse-site.js` (grille de cellules 4 px), affichage
-  `src/components/casse-site.js`, styles `src/styles/casse-site.css`.
+- **Normalisé** : logique pure `src/lib/casse-site.js` (grille de cellules 2 px), affichage
+  `src/components/casse-site.js`, photo DOM `src/components/casse-site-photo.js`, styles `src/styles/casse-site.css`.
 - **Évolutif** : nouvel outil = une fonction pure dans la lib (comme `frapper`/`restaurer`) + un bouton.
 
 ## Fichiers touchés
-- `src/lib/casse-site.js` + `.test.js` — monde, découpe, chute, sable, restauration (16 tests)
-- `src/components/casse-site.js` + `.test.js` — canvas, barre d'outils, clic, « photo » DOM → image (6 tests)
+- `src/lib/casse-site.js` + `.test.js` — monde (grille 2 px), désintégration, vol, sable, restauration (14 tests)
+- `src/components/casse-site.js` + `.test.js` — canvas HD, barre d'outils, pointeur, masques (7 tests)
+- `src/components/casse-site-photo.js` — « photo » d'un élément DOM dans un canvas (mots placés via Range)
 - `src/styles/casse-site.css`, `index.html` (bouton dans la nav), `src/main.js` (chargement au clic)
 
 ## Journal
@@ -34,15 +35,21 @@ Bouton « 🔨 Casser le musée » → mode démolition par-dessus la page :
 - 19:20 — concept validé. Branche `front/socle` (#3) mergée dans la nôtre (socle pas encore sur main).
 - 19:32 — v1 jouable, testée dans le navigateur (casse, chute, sable, restaurer, tout réparer, Échap).
   39 tests verts, couverture 94,6 %, build OK.
+- 19:45 — v2 : briques supprimées, désintégration directe en particules (demande the_brucelee).
+  Rendu HD (devicePixelRatio), élément qui s'effrite depuis sa vraie image (masque), restaurer au glisser.
+  Physique : 3,3 ms/pas avec 60 000 particules en 1080p (bench Node). 38 tests, couverture 96,2 %.
 
 ## Essayé / échoué
+- v1 en briques (8×4 cellules) : jugé moins joli que des particules directes → remplacé en v2.
+- Canvas `position: fixed; inset: 0` sans width/height 100 % : sur écran HD il dépasse l'écran.
+- `src/main.test.js` (socle) est instable (~1/3) : attend la salle avec setTimeout(0). Pas notre fichier.
 - Physique à 1 pas par image : trop lent sur un écran à 30 Hz → pas fixe de 60/s (`PAS_MS`).
 - Fond hérité du parent (ex. dégradé) : faux rendu → on ne dessine que le fond propre de l'élément ;
-  cellules transparentes = pas de sable (`frapper(…, garder)`), briques vides écartées (`ecarterVides`).
+  cellules transparentes = pas de particule (paramètre `visible` de `desintegrer`).
 - `textContent` en un bloc : texte des cartes collé → chaque mot redessiné à sa position (`Range`).
 
 ## Pour la suite
-- Idées : massue (zone), explosion, score / combo, sons (coupés par défaut), secousse d'écran,
+- Idées : massue (gros rayon), explosion, score / combo, sons (coupés par défaut), secousse d'écran,
   `prefers-reduced-motion` (chute instantanée ?), barre compacte sur mobile, toucher (pointer events).
 - Scroll bloqué pendant le mode (la grille = l'écran visible) ; redimensionner = quitter.
 - Test local : `bac-a-sable.html` (non commité, exclu via `.git/info/exclude`).

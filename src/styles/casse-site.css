@@ -4,6 +4,8 @@
 .casse-site-toile {
   position: fixed;
   inset: 0;
+  width: 100%; /* un canvas garde sinon sa taille en pixels réels (écran HD = plus grand que l'écran) */
+  height: 100%;
   z-index: 1000;
   touch-action: none;
 }

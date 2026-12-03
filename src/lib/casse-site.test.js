@@ -1,164 +1,159 @@
 import { describe, it, expect } from 'vitest';
-import { creerMonde, decouper, frapper, restaurer, toutRestaurer, avancer, ecarterVides, CADENCE } from './casse-site.js';
+import { creerMonde, desintegrer, frapper, restaurer, toutRestaurer, avancer, ONDE } from './casse-site.js';
 
-const fixe = () => 0.3; // hasard prévisible
-const avancerN = (monde, n) => {
-  const repares = [];
-  for (let i = 0; i < n; i++) repares.push(...avancer(monde));
-  return repares;
-};
-const posees = (monde) => monde.briques.filter((b) => b.etat === 'pose');
+const fixe = () => 0.5; // hasard prévisible
+/** Avance n pas et cumule les événements. */
+function avancerN(monde, n) {
+  const total = { partis: [], arrives: [], repares: [] };
+  for (let i = 0; i < n; i++) {
+    const e = avancer(monde);
+    total.partis.push(...e.partis);
+    total.arrives.push(...e.arrives);
+    total.repares.push(...e.repares);
+  }
+  return total;
+}
+const etats = (monde) => monde.grains.map((g) => g.etat);
+/** Vérifie que la grille et les compteurs de lignes correspondent exactement au sable. */
+function grilleCoherente(monde) {
+  const sable = monde.grains.filter((g) => g.etat === 'sable');
+  const occupees = monde.grille.reduce((n, c) => n + (c !== 0), 0);
+  const parLigne = monde.lignes.reduce((n, c) => n + c, 0);
+  const bienPlaces = sable.every((g) => monde.grains[monde.grille[g.y * monde.largeur + g.x] - 1] === g);
+  return occupees === sable.length && parLigne === sable.length && bienPlaces;
+}
 
-describe('casse-site : découpe', () => {
-  it('découpe un élément en briques qui couvrent tout son rectangle', () => {
+describe('casse-site : désintégration', () => {
+  it('crée une particule par cellule visible', () => {
     const monde = creerMonde(40, 40, fixe);
-    const n = decouper(monde, 'titre', { x: 2, y: 2, l: 16, h: 8 }, { l: 8, h: 4 });
-    expect(n).toBe(5); // rangée pleine (2) + rangée décalée (3)
-    const surface = monde.briques.reduce((s, b) => s + b.l * b.h, 0);
-    expect(surface).toBe(16 * 8);
-    expect(monde.briques.every((b) => b.etat === 'attente')).toBe(true);
+    expect(desintegrer(monde, 'titre', { x: 2, y: 2, l: 10, h: 4 }, { x: 2, y: 2 })).toBe(40);
+    expect(desintegrer(monde, 'img', { x: 2, y: 10, l: 10, h: 4 }, { x: 2, y: 10 }, (sx) => sx < 3)).toBe(12);
+    expect(etats(monde).every((e) => e === 'attente')).toBe(true);
+    expect(monde.restants.get('titre')).toBe(40);
   });
 
-  it('coupe ce qui dépasse du monde', () => {
+  it('ignore ce qui dépasse de l\'écran', () => {
     const monde = creerMonde(10, 10, fixe);
-    expect(decouper(monde, 'a', { x: -4, y: -4, l: 8, h: 8 }, { l: 4, h: 4 })).toBe(1);
-    expect(decouper(monde, 'b', { x: 20, y: 20, l: 4, h: 4 })).toBe(0);
+    expect(desintegrer(monde, 'a', { x: -5, y: -5, l: 10, h: 10 }, { x: 0, y: 0 })).toBe(25);
+    expect(desintegrer(monde, 'b', { x: 20, y: 20, l: 4, h: 4 }, { x: 20, y: 20 })).toBe(0);
+    expect(monde.restants.has('b')).toBe(false);
+  });
+
+  it('se désintègre en onde : le point d\'impact part en premier', () => {
+    const monde = creerMonde(100, 40, fixe);
+    desintegrer(monde, 'a', { x: 0, y: 0, l: 60, h: 1 }, { x: 0, y: 0 });
+    const { partis } = avancerN(monde, 5);
+    expect(partis.length).toBeGreaterThan(0);
+    expect(Math.max(...partis.map((g) => g.hx))).toBeLessThan(60);
+    expect(avancerN(monde, Math.ceil(60 * ONDE)).partis.length + partis.length).toBe(60);
+  });
+
+  it('les particules retombent en sable au sol, sans jamais se superposer', () => {
+    const monde = creerMonde(30, 30, fixe);
+    desintegrer(monde, 'a', { x: 10, y: 2, l: 6, h: 6 }, { x: 13, y: 5 });
+    avancerN(monde, 300);
+    expect(etats(monde).every((e) => e === 'sable')).toBe(true);
+    expect(Math.max(...monde.grains.map((g) => g.y))).toBe(29);
+    expect(new Set(monde.grains.map((g) => `${g.x},${g.y}`)).size).toBe(36);
+    expect(grilleCoherente(monde)).toBe(true);
+  });
+
+  it('une particule qui sort par le côté rebondit sur le bord', () => {
+    const monde = creerMonde(10, 30, () => 0.99);
+    desintegrer(monde, 'a', { x: 8, y: 0, l: 2, h: 1 }, { x: 0, y: 0 });
+    avancerN(monde, 200);
+    expect(monde.grains.every((g) => g.x >= 0 && g.x <= 9 && g.etat === 'sable')).toBe(true);
+  });
+
+  it('quand l\'écran est plein, la particule rentre chez elle', () => {
+    const monde = creerMonde(1, 3, fixe);
+    desintegrer(monde, 'plein', { x: 0, y: 0, l: 1, h: 3 }, { x: 0, y: 0 });
+    avancerN(monde, 50);
+    desintegrer(monde, 'trop', { x: 0, y: 0, l: 1, h: 1 }, { x: 0, y: 0 });
+    const { repares } = avancerN(monde, 50);
+    expect(repares).toEqual(['trop']);
   });
 });
 
-describe('casse-site : chute', () => {
-  it('les briques se détachent une par une', () => {
-    const monde = creerMonde(40, 40, fixe);
-    decouper(monde, 'a', { x: 0, y: 0, l: 24, h: 4 }, { l: 8, h: 4 });
-    avancer(monde);
-    expect(monde.briques.filter((b) => b.etat === 'attente')).toHaveLength(2);
-    avancerN(monde, CADENCE * 2);
-    expect(monde.briques.filter((b) => b.etat === 'attente')).toHaveLength(0);
+describe('casse-site : marteau', () => {
+  it('détache tout de suite les particules proches du coup', () => {
+    const monde = creerMonde(100, 40, fixe);
+    desintegrer(monde, 'a', { x: 0, y: 0, l: 80, h: 1 }, { x: 0, y: 0 });
+    expect(frapper(monde, 70, 0, 3)).toBe(7); // cellules 67 à 73
+    const { partis } = avancer(monde);
+    expect(partis.some((g) => g.hx === 70)).toBe(true);
   });
 
-  it('une brique tombe jusqu\'au sol', () => {
-    const monde = creerMonde(20, 30, fixe);
-    decouper(monde, 'a', { x: 0, y: 0, l: 8, h: 4 }, { l: 8, h: 4 });
-    avancerN(monde, 60);
-    expect(monde.briques[0]).toMatchObject({ etat: 'pose', y: 26 });
-  });
-
-  it('les briques s\'empilent', () => {
-    const monde = creerMonde(8, 30, fixe);
-    decouper(monde, 'a', { x: 0, y: 0, l: 8, h: 8 }, { l: 8, h: 4 });
-    avancerN(monde, 80);
-    expect(posees(monde)).toHaveLength(3); // 1 brique pleine + 2 demi-briques (quinconce)
-    expect(posees(monde).map((b) => b.y).sort()).toEqual([22, 26, 26]);
-    // aucune brique ne se chevauche
-    expect(monde.grille.filter((c) => c < 0)).toHaveLength(8 * 8);
-  });
-});
-
-describe('casse-site : marteau et sable', () => {
-  it('frapper une brique la change en sable, un grain par cellule', () => {
-    const monde = creerMonde(20, 30, fixe);
-    decouper(monde, 'a', { x: 0, y: 0, l: 8, h: 4 }, { l: 8, h: 4 });
-    avancerN(monde, 60);
-    expect(frapper(monde, 3, 27)).toBe(true);
-    expect(monde.briques[0].etat).toBe('brisee');
-    expect(monde.grains).toHaveLength(32);
-  });
-
-  it('les cellules transparentes ne donnent pas de sable', () => {
-    const monde = creerMonde(20, 30, fixe);
-    decouper(monde, 'a', { x: 0, y: 0, l: 4, h: 2 }, { l: 4, h: 2 });
-    frapper(monde, 1, 1, (id, sx) => id === 'a' && sx < 2); // seule la moitié gauche est dessinée
-    expect(monde.grains).toHaveLength(4);
-    expect(monde.grains.every((g) => g.sx < 2)).toBe(true);
-  });
-
-  it("les briques sans pixel visible sont écartées et l'élément reste réparable", () => {
-    const monde = creerMonde(20, 30, fixe);
-    decouper(monde, 'a', { x: 0, y: 0, l: 8, h: 2 }, { l: 4, h: 2 });
-    expect(ecarterVides(monde, 'a', (id, sx) => sx < 4)).toBe(1);
-    avancerN(monde, 60);
-    expect(posees(monde)).toHaveLength(1);
-    toutRestaurer(monde);
-    expect(avancerN(monde, 60)).toEqual(['a']);
-  });
-
-  it('frapper dans le vide ne casse rien', () => {
-    const monde = creerMonde(20, 30, fixe);
-    expect(frapper(monde, 5, 5)).toBe(false);
-  });
-
-  it('on peut casser une brique encore dans le mur', () => {
-    const monde = creerMonde(20, 30, fixe);
-    decouper(monde, 'a', { x: 0, y: 0, l: 4, h: 2 }, { l: 4, h: 2 });
-    expect(frapper(monde, 1, 1)).toBe(true);
-    expect(monde.grains).toHaveLength(8);
-  });
-
-  it('le sable tombe et s\'étale au sol', () => {
+  it('souffle le sable en l\'air', () => {
     const monde = creerMonde(20, 20, fixe);
-    decouper(monde, 'a', { x: 8, y: 0, l: 4, h: 4 }, { l: 4, h: 4 });
-    frapper(monde, 9, 1);
-    avancerN(monde, 60);
-    const ys = monde.grains.map((g) => g.y);
-    expect(Math.max(...ys)).toBe(19);
-    expect(Math.min(...ys)).toBeGreaterThan(14); // tas, pas une colonne
-    expect(new Set(monde.grains.map((g) => `${g.x},${g.y}`)).size).toBe(16); // jamais deux grains sur une case
+    desintegrer(monde, 'a', { x: 8, y: 0, l: 4, h: 4 }, { x: 10, y: 2 });
+    avancerN(monde, 200);
+    expect(frapper(monde, 10, 19, 3)).toBeGreaterThan(0);
+    expect(etats(monde)).toContain('vol');
+    expect(grilleCoherente(monde)).toBe(true);
+    avancerN(monde, 200);
+    expect(etats(monde).every((e) => e === 'sable')).toBe(true);
   });
 
-  it('le sable s\'arrête sur une brique posée', () => {
-    const monde = creerMonde(4, 20, fixe);
-    decouper(monde, 'bas', { x: 0, y: 0, l: 4, h: 2 }, { l: 4, h: 2 });
-    avancerN(monde, 40);
-    decouper(monde, 'haut', { x: 0, y: 0, l: 4, h: 1 }, { l: 4, h: 1 });
-    frapper(monde, 0, 0);
-    avancerN(monde, 40);
-    expect(monde.grains.every((g) => g.y === 17)).toBe(true);
+  it('un coup dans le vide ne touche rien', () => {
+    expect(frapper(creerMonde(20, 20, fixe), 5, 5, 3)).toBe(0);
   });
 });
 
 describe('casse-site : restaurer', () => {
-  it('les pièces cliquées reviennent à leur place et l\'élément est réparé', () => {
-    const monde = creerMonde(20, 30, fixe);
-    decouper(monde, 'titre', { x: 0, y: 0, l: 8, h: 4 }, { l: 8, h: 4 });
-    avancerN(monde, 60);
-    frapper(monde, 2, 27);
-    avancerN(monde, 30);
-    expect(restaurer(monde, 4, 28, 10)).toBe(32);
-    expect(avancerN(monde, 40)).toEqual(['titre']);
+  it('les particules cliquées reviennent à leur place, puis l\'élément est réparé', () => {
+    const monde = creerMonde(30, 30, fixe);
+    desintegrer(monde, 'titre', { x: 10, y: 2, l: 4, h: 2 }, { x: 10, y: 2 });
+    avancerN(monde, 200);
+    expect(restaurer(monde, 15, 29, 30)).toBe(8);
+    expect(grilleCoherente(monde)).toBe(true);
+    const { arrives, repares } = avancerN(monde, 100);
+    expect(arrives).toHaveLength(8);
+    expect(repares).toEqual(['titre']);
     expect(monde.grains).toHaveLength(0);
-    expect(monde.grille.every((c) => c === 0)).toBe(true);
+    expect(monde.restants.size).toBe(0);
   });
 
   it('une restauration partielle ne répare pas l\'élément', () => {
-    const monde = creerMonde(40, 30, fixe);
-    decouper(monde, 'a', { x: 0, y: 0, l: 16, h: 4 }, { l: 8, h: 4 });
-    avancerN(monde, 60);
-    const n = restaurer(monde, monde.briques[0].x + 4, 28, 1);
-    expect(n).toBe(1);
-    expect(avancerN(monde, 40)).toEqual([]);
+    const monde = creerMonde(60, 30, fixe);
+    desintegrer(monde, 'a', { x: 0, y: 0, l: 60, h: 1 }, { x: 0, y: 0 });
+    avancerN(monde, 300);
+    const n = restaurer(monde, 0, 29, 3);
+    expect(n).toBeGreaterThan(0);
+    expect(n).toBeLessThan(60);
+    expect(avancerN(monde, 100).repares).toEqual([]);
+    expect(monde.restants.get('a')).toBe(60 - n);
   });
 
-  it('tout réparer ramène même les briques encore dans le mur', () => {
-    const monde = creerMonde(40, 30, fixe);
-    decouper(monde, 'a', { x: 0, y: 0, l: 24, h: 8 }, { l: 8, h: 4 });
-    decouper(monde, 'b', { x: 0, y: 10, l: 8, h: 4 }, { l: 8, h: 4 });
-    avancerN(monde, 4);
-    frapper(monde, monde.briques.find((b) => b.etat !== 'attente').x, 1);
+  it('on peut rattraper une particule en plein vol', () => {
+    const monde = creerMonde(30, 60, fixe);
+    desintegrer(monde, 'a', { x: 10, y: 0, l: 1, h: 1 }, { x: 10, y: 0 });
+    avancerN(monde, 3);
+    const g = monde.grains[0];
+    expect(g.etat).toBe('vol');
+    expect(restaurer(monde, g.x, g.y, 2)).toBe(1);
+    expect(avancerN(monde, 60).repares).toEqual(['a']);
+  });
+
+  it('tout réparer ramène aussi les particules encore accrochées', () => {
+    const monde = creerMonde(100, 30, fixe);
+    desintegrer(monde, 'a', { x: 0, y: 0, l: 90, h: 2 }, { x: 0, y: 0 });
+    desintegrer(monde, 'b', { x: 0, y: 10, l: 5, h: 2 }, { x: 0, y: 10 });
+    avancerN(monde, 10);
+    expect(etats(monde)).toContain('attente');
     toutRestaurer(monde);
-    expect(avancerN(monde, 60).sort()).toEqual(['a', 'b']);
-    expect(monde.briques).toHaveLength(0);
+    expect(avancerN(monde, 150).repares.sort()).toEqual(['a', 'b']);
+    expect(monde.grains).toHaveLength(0);
   });
 
-  it('un autre élément reste en place quand on en répare un', () => {
+  it('réparer un élément ne dérange pas le sable des autres', () => {
     const monde = creerMonde(40, 30, fixe);
-    decouper(monde, 'a', { x: 0, y: 0, l: 8, h: 4 }, { l: 8, h: 4 });
-    decouper(monde, 'b', { x: 20, y: 0, l: 8, h: 4 }, { l: 8, h: 4 });
-    avancerN(monde, 60);
-    frapper(monde, 22, 27);
-    restaurer(monde, 2, 27, 3);
-    avancerN(monde, 40);
-    expect(monde.briques).toHaveLength(1);
-    expect(monde.grains).toHaveLength(32);
-    expect(monde.grille.filter((c) => c > 0)).toHaveLength(32);
+    desintegrer(monde, 'a', { x: 2, y: 0, l: 4, h: 2 }, { x: 2, y: 0 });
+    desintegrer(monde, 'b', { x: 30, y: 0, l: 4, h: 2 }, { x: 30, y: 0 });
+    avancerN(monde, 200);
+    for (const g of monde.grains.filter((p) => p.id === 'a')) restaurer(monde, g.x, g.y, 0);
+    expect(avancerN(monde, 100).repares).toEqual(['a']);
+    expect(monde.grains).toHaveLength(8);
+    expect(grilleCoherente(monde)).toBe(true);
   });
 });
