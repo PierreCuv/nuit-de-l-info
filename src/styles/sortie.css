@@ -15,6 +15,7 @@
   width: min(32rem, calc(100% - 2rem)); padding: 1.5rem; border: 2px solid var(--bordure); border-radius: var(--rayon);
   background: var(--bleu); color: var(--texte); text-align: left;
 }
+.dialogue--petit { width: min(22rem, calc(100% - 2rem)); text-align: center; }
 .dialogue::backdrop { background: rgb(5 15 44 / .8); }
 .dialogue h3 { margin-top: 0; color: var(--jaune); }
 

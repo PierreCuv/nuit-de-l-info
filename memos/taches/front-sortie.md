@@ -17,6 +17,10 @@ stockée côté serveur). Fini = tests, `npm run coverage` sans baisse, `npm run
 - 21:30 — branche `front/sortie` depuis `origin/main` (frise verticale d'Antoine déjà mergée).
 - 21:50 — fait : 36 tests verts, build OK, rendu et erreurs vérifiés dans le navigateur.
 
+- 22:20 — demande Pierre : année à écrire (saisie libre), seulement > 2046 (2047-9999). Année impossible →
+  pop-up « Formulaire impossible : tu es un menteur » ; à la fermeture du 3e, easter egg (`#idee-oeuf` dans
+  `src/components/sortie.js`, texte provisoire à remplacer). 48 tests verts, vérifié dans le navigateur.
+
 ## Essayé / échoué
 - `gh` absent de ce PC : issue lue via le navigateur, PR à créer via le lien GitHub.
 - Pas encore passés : NVDA, Lighthouse.

@@ -1,15 +1,22 @@
 import { describe, it, expect } from 'vitest';
 import { validerIdee, urlIdee, DEPOT, TITRE_MAX, DESCRIPTION_MAX } from './idee.js';
 
-const valide = { annee: '2035', titre: 'Le vélo volant', description: 'Un vélo qui décolle sur les pistes cyclables.' };
+const valide = { annee: '2050', titre: 'Le vélo volant', description: 'Un vélo qui décolle sur les pistes cyclables.' };
 
 describe('validerIdee', () => {
   it('accepte une idée complète', () => {
     expect(validerIdee(valide)).toEqual({});
   });
 
-  it.each(['', '2026', '2047', 'abc', '2035.5'])('refuse l\'année « %s »', (annee) => {
-    expect(validerIdee({ ...valide, annee })).toHaveProperty('annee');
+  it.each(['', '2026', '2046', '1999', '-2050', 'abc', '2050.5', '0x7FF', '10000', '99999', '20 50'])(
+    'refuse l\'année « %s » (impossible)',
+    (annee) => {
+      expect(validerIdee({ ...valide, annee })).toHaveProperty('annee');
+    },
+  );
+
+  it.each(['2047', '2100', ' 2500 ', '9999', 2060])('accepte l\'année « %s » (après 2046)', (annee) => {
+    expect(validerIdee({ ...valide, annee })).toEqual({});
   });
 
   it('refuse un titre vide ou trop long', () => {
@@ -34,9 +41,9 @@ describe('urlIdee', () => {
   it('pointe vers une nouvelle issue du dépôt, déjà remplie', () => {
     const url = new URL(urlIdee(valide));
     expect(url.origin + url.pathname).toBe(`https://github.com/${DEPOT}/issues/new`);
-    expect(url.searchParams.get('title')).toBe('Idée d\'événement 2035 : Le vélo volant');
+    expect(url.searchParams.get('title')).toBe('Idée d\'événement 2050 : Le vélo volant');
     expect(url.searchParams.get('body')).toContain('Un vélo qui décolle');
-    expect(url.searchParams.get('body')).toContain('Année : 2035 (fiction)');
+    expect(url.searchParams.get('body')).toContain('Année : 2050 (fiction)');
   });
 
   it('encode correctement les caractères spéciaux', () => {
