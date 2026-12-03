@@ -1,0 +1,298 @@
+:root {
+  --nuit: #050f2c;
+  --bleu: #0a1d52;
+  --bleu-vif: #2f6bff;
+  --bordure: rgb(47 107 255 / .35);
+  --jaune: #ffd400;
+  --texte: #f5f7ff;
+  --texte-doux: #c3cbe6;
+  --rayon: 18px;
+  --axe: 7rem; /* largeur de la colonne centrale */
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
+  line-height: 1.5;
+  background: var(--nuit);
+  color: var(--texte);
+  overflow-x: clip;
+  padding-bottom: 7rem; /* place pour la barre de progression fixe */
+}
+
+/* Décor fixe : ciel étoilé + horizon de planète lumineux */
+.decor {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  background:
+    radial-gradient(1px 1px at 12% 18%, #fff8, transparent),
+    radial-gradient(1px 1px at 28% 62%, #fff6, transparent),
+    radial-gradient(1.5px 1.5px at 45% 12%, #fff9, transparent),
+    radial-gradient(1px 1px at 63% 48%, #fff6, transparent),
+    radial-gradient(1.5px 1.5px at 78% 22%, #fff8, transparent),
+    radial-gradient(1px 1px at 88% 70%, #fff6, transparent),
+    radial-gradient(1px 1px at 7% 84%, #fff7, transparent),
+    radial-gradient(1px 1px at 52% 90%, #fff5, transparent),
+    radial-gradient(ellipse at 50% -10%, #12307a 0%, transparent 60%),
+    linear-gradient(var(--nuit), #071640);
+}
+.decor::after {
+  content: '';
+  position: absolute;
+  width: 140vmax;
+  height: 140vmax;
+  left: 35vw;
+  top: 22vh;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 30%, #0d2a78, #040b24 60%);
+  box-shadow: 0 0 60px 6px rgb(47 107 255 / .5), inset 0 2px 0 rgb(255 212 0 / .6);
+  opacity: .55;
+}
+
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--jaune); outline-offset: 4px; border-radius: 6px; }
+
+.evitement { position: absolute; left: -999px; }
+.evitement:focus { left: 1rem; top: 1rem; background: var(--jaune); color: var(--nuit); padding: .5rem 1rem; z-index: 10; }
+
+/* En-tête */
+.entete {
+  display: flex;
+  align-items: center;
+  gap: 3rem;
+  padding: 1.25rem clamp(1rem, 5vw, 5rem);
+}
+.marque {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  text-decoration: none;
+  font-weight: 800;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.marque__logo { width: 2.5rem; height: 2.5rem; color: var(--jaune); padding-right: 1.5rem; box-sizing: content-box; border-right: 1px solid rgb(255 255 255 / .25); }
+.entete nav { display: flex; gap: 2.5rem; }
+.entete nav a { text-decoration: none; padding: .5rem 0; border-bottom: 2px solid transparent; }
+.entete nav a:hover { color: var(--jaune); }
+.entete nav a[aria-current='page'] { color: var(--jaune); font-weight: 700; border-bottom-color: var(--jaune); }
+
+/* Introduction */
+.intro { text-align: center; padding: 2.5rem 1rem 1.5rem; }
+.intro__surtitre {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.5rem;
+  margin: 0;
+  color: var(--jaune);
+  letter-spacing: .2em;
+  text-transform: uppercase;
+  font-size: .9rem;
+}
+.intro__surtitre::before, .intro__surtitre::after {
+  content: '';
+  width: min(18vw, 16rem);
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgb(255 212 0 / .6));
+}
+.intro__surtitre::after { transform: scaleX(-1); }
+.intro h1 { margin: .5rem 0; font-size: clamp(2rem, 5vw, 3.6rem); font-weight: 800; line-height: 1.1; }
+.intro h1 em { font-style: normal; color: var(--jaune); }
+.intro__sous-titre { margin: 0; font-size: clamp(1rem, 2vw, 1.3rem); color: var(--texte-doux); }
+
+/* Axe central */
+.axe { position: relative; max-width: 1200px; margin: 0 auto; padding: 0 1rem; }
+.frise::before {
+  content: '';
+  position: absolute;
+  top: -2rem;
+  bottom: 0;
+  left: 50%;
+  width: 4px;
+  transform: translateX(-50%);
+  background: var(--jaune);
+  box-shadow: 0 0 12px rgb(255 212 0 / .6);
+}
+.axe__badge, .etape__annee, .suite span {
+  position: relative;
+  border-radius: 999px;
+  background: var(--jaune);
+  color: var(--nuit);
+  font-weight: 800;
+  box-shadow: 0 0 18px rgb(255 212 0 / .45);
+}
+.axe__badge {
+  display: table;
+  margin: 1rem auto 2rem;
+  padding: .45rem 1.6rem;
+  text-transform: uppercase;
+  letter-spacing: .05em;
+}
+
+/* Frise */
+.frise { position: relative; list-style: none; margin: 0; padding: 0; }
+.etape {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--axe) minmax(0, 1fr);
+  align-items: center;
+  margin-bottom: -2.5rem; /* les cartes s'emboîtent comme sur la maquette */
+}
+.etape:last-child { margin-bottom: 0;
+}
+/* Trait qui relie la carte à l'axe */
+.etape::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: calc(var(--axe) / 2);
+  height: 2px;
+  background: var(--bordure);
+  transition: background .3s;
+}
+.etape:nth-child(odd)::before { right: 50%; }
+.etape:nth-child(even)::before { left: 50%; }
+.etape:has(.carte:hover, .carte:focus)::before { background: var(--jaune); }
+
+.etape__annee {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: center;
+  z-index: 1;
+  padding: .35rem .9rem;
+}
+.etape:nth-child(odd) .carte { grid-column: 1; }
+.etape:nth-child(even) .carte { grid-column: 3; flex-direction: row-reverse; }
+
+/* Apparition au défilement : chaque carte glisse depuis son côté */
+.etape .carte { grid-row: 1; opacity: 0; transition: opacity .6s ease, transform .6s ease, border-color .3s, box-shadow .3s; }
+.etape:nth-child(odd) .carte { transform: translateX(-50px); }
+.etape:nth-child(even) .carte { transform: translateX(50px); }
+.etape.visible .carte { opacity: 1; transform: none; }
+
+/* Carte */
+.carte {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  padding: 1.25rem 1.5rem;
+  border: 2px solid var(--bordure);
+  border-radius: var(--rayon);
+  background: linear-gradient(135deg, rgb(10 29 82 / .85), rgb(5 15 44 / .85));
+  backdrop-filter: blur(4px);
+  cursor: pointer;
+}
+.carte:hover, .carte:focus {
+  border-color: var(--jaune);
+  box-shadow: 0 0 0 1px var(--jaune), 0 0 28px rgb(255 212 0 / .35);
+  outline: none;
+}
+.carte__image {
+  flex: 0 0 auto;
+  width: 7.5rem;
+  height: 7.5rem;
+  border-radius: 50%;
+  box-shadow: 0 0 20px rgb(47 107 255 / .35);
+}
+.carte__contenu { flex: 1; min-width: 0; }
+.carte__contenu p, .carte__contenu h2 { margin: 0; }
+.carte__annee { font-size: 1.9rem; font-weight: 800; line-height: 1.1; color: var(--jaune); }
+.carte h2 { font-size: 1.3rem; line-height: 1.25; margin-bottom: .25rem; }
+
+/* Texte replié, déplié au survol / focus */
+.carte__texte {
+  color: var(--texte-doux);
+  max-height: 0;
+  opacity: 0;
+  overflow: hidden;
+  transition: max-height .4s ease, opacity .3s ease;
+}
+.carte:hover .carte__texte, .carte:focus .carte__texte { max-height: 10rem; opacity: 1; }
+
+.carte__fiction {
+  display: inline-block;
+  margin-top: .6rem !important;
+  padding: .1rem .7rem;
+  border: 1px solid var(--jaune);
+  border-radius: 999px;
+  color: var(--jaune);
+  font-size: .75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+}
+
+/* Fin de frise : l'axe s'efface en pointillés, « To be continued… » */
+.suite {
+  position: relative;
+  text-align: center;
+  margin: 0;
+  padding-top: 4rem;
+}
+.suite::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  height: 4rem;
+  transform: translateX(-50%);
+  border-left: 4px dashed var(--jaune);
+  mask-image: linear-gradient(#000, transparent);
+}
+.suite span { display: inline-block; padding: .6rem 1.8rem; font-size: 1.2rem; font-style: italic; }
+.suite__texte { text-align: center; color: var(--texte-doux); margin: .75rem 0 2rem; }
+
+.pied { text-align: center; color: var(--texte-doux); font-size: .9rem; padding: 1rem; }
+
+/* Barre de progression fixe en bas */
+.progression {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: .75rem clamp(1rem, 12vw, 14rem) 1rem;
+  background: linear-gradient(transparent, rgb(5 15 44 / .95) 35%);
+  pointer-events: none;
+  font-size: .9rem;
+}
+.progression__aide { margin: 0 0 .5rem; text-align: center; color: var(--texte-doux); }
+.progression__ligne { display: flex; align-items: center; gap: 1.5rem; }
+.progression__piste { flex: 1; height: 6px; border-radius: 3px; background: rgb(47 107 255 / .25); overflow: hidden; }
+.progression__remplissage {
+  height: 100%;
+  width: calc(var(--progression, 0) * 100%);
+  border-radius: 3px;
+  background: var(--jaune);
+  box-shadow: 0 0 10px var(--jaune);
+}
+
+/* Petit écran : axe à gauche, toutes les cartes à droite */
+@media (max-width: 800px) {
+  :root { --axe: 5rem; }
+  .entete { flex-direction: column; gap: 1rem; }
+  .frise::before, .suite::before { left: calc(var(--axe) / 2); }
+  .axe__badge { margin-left: 0; }
+  .etape { grid-template-columns: var(--axe) minmax(0, 1fr); gap: .75rem; margin-bottom: 1.25rem; }
+  .intro__surtitre::before, .intro__surtitre::after { display: none; }
+  .etape::before { display: none; }
+  .etape__annee { grid-column: 1; }
+  .etape:nth-child(n) .carte { grid-column: 2; flex-direction: column; align-items: flex-start; transform: translateX(40px); }
+  .etape.visible .carte { transform: none; }
+  .carte__image { width: 5rem; height: 5rem; }
+  .suite, .suite__texte { text-align: left; }
+  .progression { padding-inline: 1rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .etape .carte, .etape:nth-child(n) .carte, .carte__texte { transition: none; transform: none; }
+  .etape .carte { opacity: 1; }
+}
