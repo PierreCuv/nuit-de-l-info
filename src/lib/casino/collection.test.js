@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   REGLES, ANNEES, rarete, etatInitial, possede, estDebloquee, nbObtenues, nbDoublons, crediter, miser,
-  payer, acheterBooster, tirerCarte, ouvrirBooster, peutReroll, reroll, activerVisiteLibre,
+  payer, tirerCarte, ouvrirBooster, peutReroll, reroll, activerVisiteLibre,
 } from './collection.js';
 import { charger, sauver } from './sauvegarde.js';
 import { pourcent, conseilRoulette, conseilBlackjack, conseilMachine } from './conseil.js';
@@ -34,24 +34,15 @@ describe('collection', () => {
     expect(crediter(e, 5).jetons).toBe(105);
   });
 
-  it('paie les gains et offre parfois un booster', () => {
+  it('paie les gains, et des jetons dorés seulement en cas de victoire', () => {
     const e = etatInitial();
-    const perdu = payer(e, 10, 0, () => 0);
-    expect(perdu).toMatchObject({ gain: 0, booster: false });
-    const egal = payer(e, 10, 1, () => 0);
-    expect(egal.booster).toBe(false); // une égalité n'est pas une victoire
-    const chanceux = payer(e, 10, 2, () => 0.01);
-    expect(chanceux.gain).toBe(20);
-    expect(chanceux.etat.boosters).toBe(1);
-    expect(payer(e, 10, 2, () => 0.99).booster).toBe(false);
-    expect(payer(e, 10, 10, () => 0.99, { jackpot: true }).booster).toBe(true);
-    expect(payer(e, 10, 2.5).gain).toBe(25);
-  });
-
-  it('achète un booster seulement avec assez de jetons', () => {
-    expect(acheterBooster(etatInitial())).toBeNull();
-    const riche = crediter(etatInitial(), 100);
-    expect(acheterBooster(riche)).toMatchObject({ jetons: 50, boosters: 1 });
+    expect(payer(e, 10, 0)).toMatchObject({ gain: 0, dores: 0 });
+    expect(payer(e, 10, 10).dores).toBe(0); // mise rendue = pas une victoire
+    const gagne = payer(e, 10, 20);
+    expect(gagne.gain).toBe(20);
+    expect(gagne.etat.dores).toBe(e.dores + 1);
+    expect(payer(e, 10, 100, 5).dores).toBe(5);
+    expect(payer(e, 10, 25.5).gain).toBe(25);
   });
 
   it('tire les cartes selon la rareté', () => {
@@ -61,18 +52,21 @@ describe('collection', () => {
     expect(tirerCarte()).toBeGreaterThanOrEqual(2026);
   });
 
-  it('ouvre un booster et marque les nouveautés', () => {
-    expect(ouvrirBooster(etatInitial())).toBeNull();
-    const e = { ...etatInitial(), boosters: 1 };
-    const { etat, tirage } = ouvrirBooster(e, [2026, 2027], suite(0.99, 0.99, 0));
-    expect(tirage).toEqual([
-      { annee: 2027, nouvelle: true },
-      { annee: 2027, nouvelle: false },
-      { annee: 2026, nouvelle: false },
-    ]);
-    expect(etat.boosters).toBe(0);
-    expect(etat.cartes).toEqual({ 2026: 2, 2027: 2 });
-    expect(nbDoublons(etat)).toBe(2);
+  it('ouvre un booster contre des jetons dorés', () => {
+    expect(ouvrirBooster({ ...etatInitial(), dores: 1 })).toBeNull();
+    const { etat, tirage } = ouvrirBooster(etatInitial(), [2026, 2027], suite(0.99, 0.99, 0, 0, 0));
+    expect(tirage.map((t) => t.annee)).toEqual([2027, 2027, 2026, 2026, 2026]);
+    expect(tirage.map((t) => t.nouvelle)).toEqual([true, false, false, false, false]);
+    expect(etat.dores).toBe(0);
+    expect(etat.cartes).toEqual({ 2026: 4, 2027: 2 });
+    expect(nbDoublons(etat)).toBe(4);
+  });
+
+  it('garantit une carte nouvelle tant qu’il en manque', () => {
+    const { tirage } = ouvrirBooster(etatInitial(), [2026, 2027], suite(0, 0, 0, 0, 0, 0.9));
+    expect(tirage.at(-1)).toEqual({ annee: 2027, nouvelle: true });
+    const complet = { ...etatInitial(), cartes: { 2026: 1 } };
+    expect(ouvrirBooster(complet, [2026], () => 0).tirage.every((t) => !t.nouvelle)).toBe(true);
   });
 
   it('reroll : 3 doublons → une carte manquante garantie', () => {
@@ -114,7 +108,7 @@ describe('sauvegarde', () => {
   });
 
   it('ignore les valeurs invalides', () => {
-    const s = { getItem: () => JSON.stringify({ jetons: -5, cartes: { 2030: 'x', 2031: 2 }, boosters: 1.5 }) };
+    const s = { getItem: () => JSON.stringify({ jetons: -5, cartes: { 2030: 'x', 2031: 2 }, dores: 1.5 }) };
     expect(charger(s)).toEqual({ ...etatInitial(), cartes: { 2031: 2 } });
     const sansCartes = { getItem: () => JSON.stringify({ jetons: 10, cartes: 'non' }) };
     expect(charger(sansCartes).cartes).toEqual(etatInitial().cartes);
@@ -127,14 +121,13 @@ describe('conseil du croupier', () => {
     expect(pourcent(0.5)).toBe('50 %');
   });
 
-  it('roulette : chiffre exact dans le texte et les faits', () => {
-    const r = conseilRoulette({ type: 'rouge' });
+  it('roulette : chiffre exact selon les numéros couverts', () => {
+    const r = conseilRoulette({ rouge: 10 });
     expect(r.texte).toContain('48,6 %');
-    expect(r.faits).toContain('18 cases');
-    const n = conseilRoulette({ type: 'numero', numero: 7 });
-    expect(n.faits).toContain('numéro 7');
-    expect(n.texte).toContain('36 fois');
-    expect(conseilRoulette({ type: 'numero' }).faits).toContain('numéro ?');
+    expect(r.faits).toContain('Rouge (x2)');
+    expect(conseilRoulette({ n7: 10 }).texte).toContain('36 fois');
+    expect(conseilRoulette({ douzaine1: 5 }).texte).toContain('12 numéros');
+    expect(conseilRoulette({ rouge: 5, n2: 5 }).texte).toContain('19 numéros');
   });
 
   it('blackjack : conseille de rester quand le risque est fort', () => {

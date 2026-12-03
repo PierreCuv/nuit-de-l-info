@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { entier, choisir, melanger } from './hasard.js';
-import { couleur, lancerRoulette, pariGagne, multiplicateurRoulette, probaRoulette } from './roulette.js';
+import { couleur, lancerRoulette, couverture, multiplicateur, libellePari, gainRoulette, pleinGagnant, probaRoulette, ORDRE_ROUE, PARIS } from './roulette.js';
 import { tirerRouleaux, resultatMachine, symbole, PROBA_JACKPOT, PROBA_PAIRE, SYMBOLES } from './machine.js';
 import { creerSabot, valeurMain, nouvellePartie, tirer, rester, probaDepasser, nomCarte } from './blackjack.js';
 
@@ -19,28 +19,40 @@ describe('hasard', () => {
 });
 
 describe('roulette', () => {
-  it('connaît les couleurs', () => {
+  it('connaît les couleurs et l’ordre de la roue', () => {
     expect(couleur(0)).toBe('vert');
     expect(couleur(1)).toBe('rouge');
     expect(couleur(2)).toBe('noir');
+    expect([...ORDRE_ROUE].sort((a, b) => a - b)).toEqual(Array.from({ length: 37 }, (_, i) => i));
   });
   it('tire entre 0 et 36', () => {
     expect(lancerRoulette(() => 0)).toBe(0);
     expect(lancerRoulette(() => 0.9999)).toBe(36);
   });
-  it('juge chaque pari', () => {
-    expect(pariGagne({ type: 'rouge' }, 1)).toBe(true);
-    expect(pariGagne({ type: 'noir' }, 1)).toBe(false);
-    expect(pariGagne({ type: 'pair' }, 0)).toBe(false);
-    expect(pariGagne({ type: 'pair' }, 4)).toBe(true);
-    expect(pariGagne({ type: 'impair' }, 7)).toBe(true);
-    expect(pariGagne({ type: 'numero', numero: 17 }, 17)).toBe(true);
-    expect(() => pariGagne({ type: 'triche' }, 1)).toThrow('inconnu');
+  it('couvre les bons numéros pour chaque pari', () => {
+    expect(couverture('n17')).toEqual([17]);
+    for (const cle of ['rouge', 'noir', 'pair', 'impair', 'manque', 'passe']) expect(couverture(cle)).toHaveLength(18);
+    for (const cle of ['douzaine1', 'douzaine2', 'douzaine3', 'colonne1', 'colonne2', 'colonne3']) expect(couverture(cle)).toHaveLength(12);
+    expect(couverture('colonne1')).toContain(34);
+    expect(couverture('pair')).not.toContain(0);
+    expect(() => couverture('triche')).toThrow('inconnu');
+    expect(Object.keys(PARIS)).toHaveLength(12);
   });
-  it('paie et calcule les probabilités', () => {
-    expect(multiplicateurRoulette({ type: 'numero', numero: 5 }, 5)).toBe(36);
-    expect(multiplicateurRoulette({ type: 'rouge' }, 2)).toBe(0);
-    expect(probaRoulette({ type: 'rouge' })).toBeCloseTo(18 / 37);
+  it('paie plusieurs mises d’un coup', () => {
+    const mises = { n17: 10, noir: 20, douzaine1: 5 };
+    expect(gainRoulette(mises, 17)).toBe(360 + 40);
+    expect(gainRoulette(mises, 4)).toBe(40 + 15);
+    expect(gainRoulette(mises, 0)).toBe(0);
+    expect(pleinGagnant(mises, 17)).toBe(true);
+    expect(pleinGagnant(mises, 4)).toBe(false);
+    expect(multiplicateur('n3')).toBe(36);
+    expect(libellePari('n3')).toBe('Numéro 3');
+    expect(libellePari('rouge')).toBe('Rouge');
+  });
+  it('calcule la probabilité sur les numéros couverts', () => {
+    expect(probaRoulette({ rouge: 10 })).toBeCloseTo(18 / 37);
+    expect(probaRoulette({ rouge: 10, n1: 5 })).toBeCloseTo(18 / 37); // le 1 est déjà rouge
+    expect(probaRoulette({})).toBe(0);
   });
 });
 

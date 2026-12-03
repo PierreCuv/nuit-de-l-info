@@ -1,13 +1,17 @@
 import { choisir, entier } from './hasard.js';
 
-/** Réglages du jeu (cahier des charges §3). */
+/**
+ * Réglages du jeu.
+ * Deux monnaies fictives : les jetons (pour miser, gagnés en cliquant le croupier)
+ * et les jetons dorés (gagnés en remportant une partie, ils achètent les boosters).
+ */
 export const REGLES = {
   jetonsDepart: 100,
+  doresDepart: 2, // de quoi ouvrir un premier booster tout de suite
   gainClic: 5,
-  prixBooster: 150,
-  tailleBooster: 3,
+  prixBooster: 2, // en jetons dorés
+  tailleBooster: 5,
   doublonsReroll: 3,
-  chanceBooster: 0.15,
   prixConseil: 10,
 };
 
@@ -23,11 +27,11 @@ export function rarete(annee) {
   return 'commune';
 }
 
-/** État de départ : des jetons et la carte de l'année « aujourd'hui » (2026). */
+/** État de départ : des jetons, 2 jetons dorés et la carte de l'année « aujourd'hui » (2026). */
 export const etatInitial = () => ({
   jetons: REGLES.jetonsDepart,
+  dores: REGLES.doresDepart,
   cartes: { 2026: 1 },
-  boosters: 0,
   visiteLibre: false,
 });
 
@@ -48,24 +52,15 @@ export function miser(etat, mise) {
 }
 
 /**
- * Paie une partie déjà misée. Une victoire peut offrir un booster (toujours sur un jackpot).
- * @returns {{ etat: object, gain: number, booster: boolean }}
+ * Paie une partie déjà misée. Victoire (gain > mise) = jetons dorés.
+ * @param {number} gain jetons rendus au joueur, mise comprise
+ * @param {number} bonusDores jetons dorés en cas de victoire (1 par défaut, plus pour un exploit)
+ * @returns {{ etat: object, gain: number, dores: number }}
  */
-export function payer(etat, mise, mult, rng = Math.random, { jackpot = false } = {}) {
-  const gain = Math.floor(mise * mult);
-  const victoire = mult > 1;
-  const booster = victoire && (jackpot || rng() < REGLES.chanceBooster);
-  return {
-    etat: { ...crediter(etat, gain), boosters: etat.boosters + (booster ? 1 : 0) },
-    gain,
-    booster,
-  };
-}
-
-/** @returns {object|null} null si pas assez de jetons */
-export function acheterBooster(etat) {
-  if (etat.jetons < REGLES.prixBooster) return null;
-  return { ...etat, jetons: etat.jetons - REGLES.prixBooster, boosters: etat.boosters + 1 };
+export function payer(etat, mise, gain, bonusDores = 1) {
+  const g = Math.floor(gain);
+  const dores = g > mise ? bonusDores : 0;
+  return { etat: { ...crediter(etat, g), dores: etat.dores + dores }, gain: g, dores };
 }
 
 /** Tire une année, pondérée par la rareté. */
@@ -82,18 +77,22 @@ export function tirerCarte(annees = ANNEES, rng = Math.random) {
 const ajouter = (etat, annee) => ({ ...etat, cartes: { ...etat.cartes, [annee]: (etat.cartes[annee] ?? 0) + 1 } });
 
 /**
- * Ouvre un booster.
+ * Achète et ouvre un booster contre des jetons dorés.
+ * Garantie : au moins une carte nouvelle tant qu'il en manque.
  * @returns {{ etat: object, tirage: { annee: number, nouvelle: boolean }[] }|null}
  */
 export function ouvrirBooster(etat, annees = ANNEES, rng = Math.random) {
-  if (etat.boosters < 1) return null;
-  let suivant = { ...etat, boosters: etat.boosters - 1 };
-  const tirage = [];
-  for (let i = 0; i < REGLES.tailleBooster; i++) {
-    const annee = tirerCarte(annees, rng);
-    tirage.push({ annee, nouvelle: !possede(suivant, annee) });
+  if (etat.dores < REGLES.prixBooster) return null;
+  const annees5 = Array.from({ length: REGLES.tailleBooster }, () => tirerCarte(annees, rng));
+  const manquantes = annees.filter((a) => !possede(etat, a));
+  if (manquantes.length && annees5.every((a) => possede(etat, a))) annees5[annees5.length - 1] = choisir(manquantes, rng);
+
+  let suivant = { ...etat, dores: etat.dores - REGLES.prixBooster };
+  const tirage = annees5.map((annee) => {
+    const nouvelle = !possede(suivant, annee);
     suivant = ajouter(suivant, annee);
-  }
+    return { annee, nouvelle };
+  });
   return { etat: suivant, tirage };
 }
 

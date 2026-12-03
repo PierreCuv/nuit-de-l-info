@@ -1,4 +1,4 @@
-import { probaRoulette, PARIS } from './roulette.js';
+import { probaRoulette, libellePari, multiplicateur } from './roulette.js';
 import { PROBA_JACKPOT, PROBA_PAIRE } from './machine.js';
 import { probaDepasser, valeurMain } from './blackjack.js';
 
@@ -11,14 +11,17 @@ export const pourcent = (p) =>
  * `texte` sert de repli quand l'IA est indisponible ; `faits` est ce qu'on envoie à l'IA pour qu'elle le reformule.
  * @returns {{ jeu: string, proba: number, faits: string, texte: string }}
  */
-export function conseilRoulette(pari) {
-  const proba = probaRoulette(pari);
-  const libelle = pari.type === 'numero' ? `le numéro ${pari.numero ?? '?'}` : PARIS[pari.type].libelle.toLowerCase();
-  const faits = `Roulette européenne, pari sur ${libelle} : ${PARIS[pari.type].cases} cases gagnantes sur 37, soit ${pourcent(proba)}. Gain x${PARIS[pari.type].mult}.`;
-  const texte =
-    pari.type === 'numero'
-      ? `Un seul numéro ? ${pourcent(proba)} de chances, mon ami. Ça paie 36 fois, mais c'est un pari de rêveur !`
-      : `${PARIS[pari.type].libelle} ? ${pourcent(proba)} de chances : presque une sur deux. C'est le zéro vert qui fait pencher la balance vers la maison.`;
+/** @param {Record<string, number>} mises jetons posés sur le tapis, par pari */
+export function conseilRoulette(mises) {
+  const cles = Object.keys(mises);
+  const proba = probaRoulette(mises);
+  const couverts = Math.round(proba * 37);
+  const liste = cles.map((c) => `${libellePari(c)} (x${multiplicateur(c)})`).join(', ');
+  const faits = `Roulette européenne. Mises : ${liste}. Numéros couverts : ${couverts} sur 37, soit ${pourcent(proba)} de gagner au moins un pari.`;
+  let texte;
+  if (couverts <= 1) texte = `Un seul numéro ? ${pourcent(proba)} de chances, mon ami. Ça paie 36 fois, mais c'est un pari de rêveur !`;
+  else if (proba < 0.5) texte = `Tes jetons couvrent ${couverts} numéros sur 37 : ${pourcent(proba)} de chances. Audacieux !`;
+  else texte = `Tu couvres ${couverts} numéros sur 37 : ${pourcent(proba)} de chances de gagner quelque chose. Mais gare au zéro vert, il fait gagner la maison.`;
   return { jeu: 'roulette', proba, faits, texte };
 }
 

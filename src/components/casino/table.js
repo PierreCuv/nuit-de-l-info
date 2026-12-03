@@ -1,25 +1,19 @@
 import { el, bouton, attendre } from './outils.js';
 import { creerAvatar } from '../avatar.js';
 import { conseillerLocal } from './ia.js';
-import { cartesFrise } from '../../lib/frise.js';
-import {
-  REGLES, ANNEES, rarete, miser, payer, crediter, acheterBooster, ouvrirBooster, nbDoublons, peutReroll,
-  reroll, activerVisiteLibre, nbObtenues,
-} from '../../lib/casino/collection.js';
-import { PARIS, couleur, lancerRoulette, multiplicateurRoulette } from '../../lib/casino/roulette.js';
-import { tirerRouleaux, resultatMachine, symbole } from '../../lib/casino/machine.js';
-import { nouvellePartie, tirer, rester, valeurMain, nomCarte, GAINS } from '../../lib/casino/blackjack.js';
-import { conseilRoulette, conseilBlackjack, conseilMachine } from '../../lib/casino/conseil.js';
+import { svg } from './visuels.js';
+import { compteurs } from './commun.js';
+import { ouvrirRoulette } from './roulette-ui.js';
+import { ouvrirBlackjack } from './blackjack-ui.js';
+import { ouvrirMachine } from './machine-ui.js';
+import { ouvrirBoutique } from './booster-ui.js';
+import { ouvrirClasseur } from './classeur-ui.js';
+import { REGLES, crediter } from '../../lib/casino/collection.js';
 
-const TITRES = Object.fromEntries(cartesFrise().map((c) => [c.annee, c.titre]));
-const RARETES = { commune: 'Commune', rare: 'Rare', legendaire: 'Légendaire' };
-const MISES = [10, 25, 50, 100];
-const ISSUES_BJ = { blackjack: 'Blackjack !', gagne: 'Gagné !', egalite: 'Égalité.', perdu: 'Perdu…' };
-const ISSUES_MACHINE = { jackpot: 'JACKPOT !', paire: 'Une paire !', perdu: 'Pas de chance.' };
 const MERCIS = ['Un pourboire ? Merci !', 'Tiens, des jetons.', 'Allez, je te fais crédit.', 'La maison régale !'];
 
-/** Comptoir du croupier : SVG constant (aucune donnée externe), tapis vert, bois, jetons. */
-const COMPTOIR = `<svg viewBox="0 0 400 130" xmlns="http://www.w3.org/2000/svg" focusable="false">
+/** Comptoir du croupier : SVG constant, tapis vert, bois, jetons. */
+const COMPTOIR = `<svg viewBox="0 0 400 130" xmlns="http://www.w3.org/2000/svg" focusable="false" aria-hidden="true">
 <rect x="0" y="22" width="400" height="108" rx="10" fill="#5a2f17"/>
 <rect x="-4" y="10" width="408" height="24" rx="8" fill="#8a4f2a"/>
 <rect x="-4" y="10" width="408" height="6" rx="3" fill="#b06a3b"/>
@@ -30,57 +24,76 @@ const COMPTOIR = `<svg viewBox="0 0 400 130" xmlns="http://www.w3.org/2000/svg" 
 <circle cx="82" cy="6" r="10" fill="#ffd400"/>
 </g></svg>`;
 
+/** Petites icônes des tuiles (SVG constants). */
+const ICONES = {
+  roulette: `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="#6b3a1c"/><circle cx="24" cy="24" r="18" fill="none" stroke="#c62828" stroke-width="6" stroke-dasharray="4.7 4.7"/><circle cx="24" cy="24" r="18" fill="none" stroke="#151515" stroke-width="6" stroke-dasharray="4.7 4.7" stroke-dashoffset="4.7"/><circle cx="24" cy="24" r="9" fill="#e8c66a"/><circle cx="24" cy="9" r="2.6" fill="#fff"/></svg>`,
+  blackjack: `<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="10" width="22" height="30" rx="3" fill="#fff" transform="rotate(-12 17 25)"/><rect x="20" y="8" width="22" height="30" rx="3" fill="#fff" stroke="#ddd" transform="rotate(10 31 23)"/><text x="31" y="28" text-anchor="middle" font-size="14" fill="#c62828" transform="rotate(10 31 23)">♥</text><text x="14" y="30" font-size="12" fill="#111" transform="rotate(-12 17 25)">A</text></svg>`,
+  machine: `<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="6" width="34" height="38" rx="6" fill="#c62828"/><rect x="9" y="16" width="26" height="14" rx="3" fill="#fff"/><path d="M17 16v14M27 16v14" stroke="#ccc"/><rect x="5" y="6" width="34" height="7" rx="3" fill="#ffd400"/><path d="M41 30V14" stroke="#aaa" stroke-width="3"/><circle cx="41" cy="12" r="4" fill="#ffd400"/></svg>`,
+  boutique: `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M12 6h24l-2 4 2 4v24l-2 4 2 4H12l2-4-2-4V14l2-4z" fill="#7b4dff"/><circle cx="24" cy="25" r="8" fill="#ffd400"/><path d="M12 14h24M12 38h24" stroke="#fff" stroke-dasharray="2 2"/></svg>`,
+  classeur: `<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="8" y="6" width="34" height="38" rx="4" fill="#1f4fb8"/><rect x="14" y="11" width="9" height="12" rx="1.5" fill="#ffd400"/><rect x="26" y="11" width="9" height="12" rx="1.5" fill="#fff"/><rect x="14" y="27" width="9" height="12" rx="1.5" fill="#fff"/><rect x="26" y="27" width="9" height="12" rx="1.5" fill="#8fb3ff"/><circle cx="8" cy="14" r="2" fill="#ccc"/><circle cx="8" cy="34" r="2" fill="#ccc"/></svg>`,
+};
+
+const tuile = (cle, titre, sous, onclick) =>
+  el('button', { type: 'button', class: `tuile tuile--${cle}`, onclick },
+    svg(ICONES[cle]),
+    el('span', { class: 'tuile__titre', text: titre }),
+    el('span', { class: 'tuile__sous', text: sous }));
+
 /**
- * Table du croupier dans un <dialog> modal (focus piégé, Échap pour fermer).
- * @param {ReturnType<import('./magasin.js').creerMagasin>} magasin
+ * Table du croupier (hub) dans un <dialog> : le croupier derrière son comptoir, les compteurs,
+ * et 5 tuiles qui ouvrent chacune sa fenêtre : 3 jeux, la boutique, le classeur.
  */
 export function creerTable(
   magasin,
   { rng = Math.random, delai = attendre, conseiller = conseillerLocal, allerA = () => {}, quandFerme = () => {} } = {},
 ) {
-  const solde = el('p', { class: 'casino__solde' });
-  const annonce = el('p', { class: 'casino__annonce', 'aria-live': 'polite' });
+  const ctx = { magasin, rng, delai, conseiller };
   const bulle = el('p', { class: 'casino__bulle', 'aria-live': 'polite' });
-  const zone = el('section', { class: 'casino__zone', 'aria-labelledby': 'casino-vue' });
   let dernierClic = 0;
-
+  let cible = null;
   const dire = (t) => { bulle.textContent = t; };
-  const annoncer = (t) => { annonce.textContent = t; };
 
-  const croupier = el(
-    'button',
-    { type: 'button', class: 'casino__croupier', 'aria-label': `Le croupier. Clique-le pour gagner ${REGLES.gainClic} jetons.`, onclick: clicCroupier },
-    creerAvatar('pose-photo', { taille: 230, decoratif: true }),
-    creerAvatar('croupier', { taille: 230, decoratif: true }),
-  );
-  const comptoir = el('div', { class: 'casino__comptoir', 'aria-hidden': 'true' });
-  comptoir.innerHTML = COMPTOIR; // constante du code, pas de donnée externe
+  const croupier = el('button', {
+    type: 'button',
+    class: 'casino__croupier',
+    'aria-label': `Le croupier. Clique-le pour gagner ${REGLES.gainClic} jetons.`,
+    onclick: () => {
+      const maintenant = Date.now();
+      if (maintenant - dernierClic < 250) return; // pas d'autoclic
+      dernierClic = maintenant;
+      magasin.maj(crediter(magasin.etat, REGLES.gainClic));
+      dire(`${MERCIS[magasin.etat.jetons % MERCIS.length]} +${REGLES.gainClic} jetons.`);
+      croupier.classList.remove('casino__croupier--clic');
+      void croupier.offsetWidth;
+      croupier.classList.add('casino__croupier--clic');
+    },
+  }, creerAvatar('pose-photo', { taille: 230, decoratif: true }), creerAvatar('croupier', { taille: 230, decoratif: true }));
 
-  const dialog = el(
-    'dialog',
-    { class: 'casino', 'aria-labelledby': 'casino-titre' },
+  const comptoir = svg(COMPTOIR);
+  comptoir.classList.add('casino__comptoir');
+
+  const versAnnee = (annee) => {
+    cible = annee;
+    dialog.close();
+  };
+  const classeur = () => ouvrirClasseur(ctx, { allerVers: versAnnee });
+
+  const dialog = el('dialog', { class: 'casino', 'aria-labelledby': 'casino-titre' },
     el('div', { class: 'casino__scene' }, bulle, croupier, comptoir),
-    el(
-      'div',
-      { class: 'casino__panneau' },
+    el('div', { class: 'casino__panneau' },
       el('div', { class: 'casino__haut' },
         el('h2', { id: 'casino-titre', text: 'La table du croupier' }),
-        solde,
-        bouton('Quitter la table', () => dialog.close()),
-      ),
-      el('nav', { class: 'casino__choix', 'aria-label': 'Jeux et collection' },
-        bouton('Roulette', () => vue('roulette'), '🎡'),
-        bouton('Blackjack', () => vue('blackjack'), '🃏'),
-        bouton('Machine à sous', () => vue('machine'), '🎰'),
-        bouton('Shop', () => vue('shop'), '🛍️'),
-        bouton('Classeur', () => vue('classeur'), '📒'),
-      ),
-      zone,
-      annonce,
-    ),
-  );
+        bouton('Quitter la table', () => dialog.close())),
+      compteurs(magasin),
+      el('p', { class: 'jeu__aide', text: 'Clique sur le croupier pour gagner des jetons. Gagne une partie pour gagner des jetons dorés, échange-les contre des boosters : chaque carte restaure une année de la frise.' }),
+      el('nav', { class: 'casino__tuiles', 'aria-label': 'Jeux et collection' },
+        tuile('roulette', 'Roulette', 'Mise sur ton numéro', () => ouvrirRoulette(ctx)),
+        tuile('blackjack', 'Blackjack', 'Approche-toi de 21', () => ouvrirBlackjack(ctx)),
+        tuile('machine', 'Machine à sous', 'Tire le levier', () => ouvrirMachine(ctx)),
+        tuile('boutique', 'Boutique', 'Boosters contre jetons dorés', () => ouvrirBoutique(ctx, { versClasseur: classeur })),
+        tuile('classeur', 'Classeur', 'Ta collection de cartes', classeur))));
+
   // L'événement close arrive après coup : on décide ici où va le focus (année choisie ou chibi).
-  let cible = null;
   dialog.addEventListener('close', () => {
     const annee = cible;
     cible = null;
@@ -88,262 +101,15 @@ export function creerTable(
     else quandFerme();
   });
 
-  magasin.abonner((e) => {
-    solde.textContent = `${e.jetons} jetons · ${e.boosters} booster${e.boosters > 1 ? 's' : ''} à ouvrir · ${nbObtenues(e)}/${ANNEES.length} cartes`;
-  });
-
-  function clicCroupier() {
-    const maintenant = Date.now();
-    if (maintenant - dernierClic < 250) return; // pas d'autoclic
-    dernierClic = maintenant;
-    magasin.maj(crediter(magasin.etat, REGLES.gainClic));
-    dire(`${MERCIS[magasin.etat.jetons % MERCIS.length]} +${REGLES.gainClic} jetons.`);
-  }
-
-  function prendreMise(mise) {
-    const e = miser(magasin.etat, mise);
-    if (!e) {
-      annoncer('Pas assez de jetons : clique sur le croupier pour en gagner.');
-      return false;
-    }
-    magasin.maj(e);
-    return true;
-  }
-
-  function regler(mise, mult, options) {
-    const r = payer(magasin.etat, mise, mult, rng, options);
-    magasin.maj(r.etat);
-    const gain = r.gain > 0 ? `Tu récupères ${r.gain} jetons.` : 'La mise est perdue.';
-    return `${gain}${r.booster ? ' Bonus : un booster offert, ouvre-le au shop !' : ''}`;
-  }
-
-  function champMise() {
-    const select = el('select', {}, ...MISES.map((m) => el('option', { value: m, text: `${m} jetons` })));
-    return { champ: el('label', { class: 'casino__champ' }, 'Mise ', select), valeur: () => Number(select.value) };
-  }
-
-  function boutonConseil(calcul) {
-    return bouton(`Conseil du croupier (${REGLES.prixConseil} jetons)`, async () => {
-      const conseil = calcul();
-      if (!conseil) return;
-      if (!prendreMise(REGLES.prixConseil)) return;
-      dire('Hmm, laisse-moi réfléchir…');
-      dire(await conseiller(conseil));
-    }, '💬');
-  }
-
-  const VUES = {
-    accueil: () => [
-      'Choisis ton jeu',
-      el('p', { text: 'Clique sur le croupier pour gagner des jetons, joue pour en gagner plus. Les victoires rapportent parfois des boosters de cartes souvenirs : chaque carte restaure une année de la frise.' }),
-    ],
-
-    roulette() {
-      const mise = champMise();
-      const type = el('select', {}, ...Object.entries(PARIS).map(([k, p]) => el('option', { value: k, text: `${p.libelle} (x${p.mult})` })));
-      const numero = el('input', { type: 'number', min: 0, max: 36, value: 17 });
-      const pari = () => ({ type: type.value, numero: Number(numero.value) });
-      const roue = el('p', { class: 'casino__roue', 'aria-hidden': 'true', text: '🎡' });
-      let occupe = false;
-      const lancer = bouton('Lancer la bille', async () => {
-        if (occupe) return;
-        const p = pari();
-        if (p.type === 'numero' && !(Number.isInteger(p.numero) && p.numero >= 0 && p.numero <= 36)) {
-          annoncer('Choisis un numéro entre 0 et 36.');
-          return;
-        }
-        if (!prendreMise(mise.valeur())) return;
-        occupe = true;
-        roue.classList.add('casino--tourne');
-        await delai(900);
-        roue.classList.remove('casino--tourne');
-        const n = lancerRoulette(rng);
-        roue.textContent = String(n);
-        roue.dataset.couleur = couleur(n);
-        const gagne = multiplicateurRoulette(p, n);
-        annoncer(`La bille tombe sur le ${n} ${couleur(n)}. ${gagne ? 'Gagné !' : 'Perdu.'} ${regler(mise.valeur(), gagne)}`);
-        occupe = false;
-      });
-      return [
-        'Roulette',
-        el('p', { text: 'Pari sur une couleur, la parité ou un numéro. Le zéro est vert : il fait gagner la maison.' }),
-        el('div', { class: 'casino__ligne' }, el('label', { class: 'casino__champ' }, 'Pari ', type), el('label', { class: 'casino__champ' }, 'Numéro (0-36) ', numero), mise.champ),
-        roue,
-        el('div', { class: 'casino__actions' }, lancer, boutonConseil(() => conseilRoulette(pari()))),
-      ];
-    },
-
-    blackjack() {
-      const mise = champMise();
-      const mains = el('div', { class: 'casino__mains' }, el('p', { text: 'Approche-toi le plus possible de 21 sans dépasser. Le croupier tire jusqu’à 17.' }));
-      let partie = null;
-      let miseEnCours = 0;
-      const enCours = () => partie && !partie.fini;
-      const ligne = (qui, texte) => el('p', {}, el('strong', { text: `${qui} : ` }), texte);
-      function afficher() {
-        mains.replaceChildren(
-          ligne('Ta main', `${partie.joueur.map(nomCarte).join(' ')} (${valeurMain(partie.joueur)})`),
-          ligne('Croupier', enCours()
-            ? `${nomCarte(partie.croupier[0])} + une carte cachée`
-            : `${partie.croupier.map(nomCarte).join(' ')} (${valeurMain(partie.croupier)})`),
-        );
-        if (partie.fini) annoncer(`${ISSUES_BJ[partie.issue]} ${regler(miseEnCours, GAINS[partie.issue])}`);
-        else annoncer(`Tu as ${valeurMain(partie.joueur)}. Tirer ou rester ?`);
-      }
-      const jouer = (action) => () => {
-        if (!enCours()) {
-          annoncer('Distribue d’abord les cartes.');
-          return;
-        }
-        partie = action(partie);
-        afficher();
-      };
-      return [
-        'Blackjack',
-        el('div', { class: 'casino__ligne' }, mise.champ),
-        mains,
-        el('div', { class: 'casino__actions' },
-          bouton('Distribuer', () => {
-            if (enCours()) {
-              annoncer('Finis d’abord cette main.');
-              return;
-            }
-            if (!prendreMise(mise.valeur())) return;
-            miseEnCours = mise.valeur();
-            partie = nouvellePartie(rng);
-            afficher();
-          }),
-          bouton('Tirer une carte', jouer(tirer)),
-          bouton('Rester', jouer(rester)),
-          boutonConseil(() => {
-            if (enCours()) return conseilBlackjack(partie);
-            dire('Distribue d’abord les cartes, je te conseillerai ensuite !');
-            return null;
-          }),
-        ),
-      ];
-    },
-
-    machine() {
-      const mise = champMise();
-      const rouleaux = el('p', { class: 'casino__rouleaux', role: 'img', 'aria-label': 'Rouleaux pas encore lancés' },
-        ...[0, 1, 2].map(() => el('span', { text: '❔' })));
-      let occupe = false;
-      const levier = bouton('Tirer le levier', async () => {
-        if (occupe) return;
-        if (!prendreMise(mise.valeur())) return;
-        occupe = true;
-        const tirage = tirerRouleaux(rng);
-        rouleaux.classList.add('casino--tourne');
-        await delai(800);
-        rouleaux.classList.remove('casino--tourne');
-        tirage.forEach((id, i) => { rouleaux.children[i].textContent = symbole(id).emoji; });
-        rouleaux.setAttribute('aria-label', `Rouleaux : ${tirage.map((id) => symbole(id).nom).join(', ')}`);
-        const res = resultatMachine(tirage);
-        dialog.classList.toggle('casino--jackpot', res.type === 'jackpot');
-        annoncer(`${tirage.map((id) => symbole(id).nom).join(', ')}. ${ISSUES_MACHINE[res.type]} ${regler(mise.valeur(), res.mult, { jackpot: res.type === 'jackpot' })}`);
-        occupe = false;
-      });
-      return [
-        'Machine à sous',
-        el('p', { text: '3 symboles identiques : jackpot x10 et booster garanti. 2 identiques : x2.' }),
-        el('div', { class: 'casino__ligne' }, mise.champ),
-        rouleaux,
-        el('div', { class: 'casino__actions' }, levier, boutonConseil(conseilMachine)),
-      ];
-    },
-
-    shop() {
-      const resultat = el('ul', { class: 'casino__tirage' });
-      const doublons = el('p');
-      const carteTiree = ({ annee, nouvelle }) =>
-        el('li', { class: `casino__carte casino__carte--${rarete(annee)}` },
-          el('strong', { text: String(annee) }), ` ${TITRES[annee]} · ${RARETES[rarete(annee)]} · `,
-          el('em', { text: nouvelle ? 'Nouvelle !' : 'Doublon' }));
-      const majDoublons = () => {
-        doublons.textContent = `Doublons : ${nbDoublons(magasin.etat)}. ${REGLES.doublonsReroll} doublons = 1 carte que tu n’as pas encore, garantie.`;
-      };
-      majDoublons();
-      return [
-        'Shop',
-        el('p', { text: `Un booster contient ${REGLES.tailleBooster} cartes souvenirs. Chaque nouvelle carte restaure une année de la frise.` }),
-        el('div', { class: 'casino__actions' },
-          bouton(`Acheter un booster (${REGLES.prixBooster} jetons)`, () => {
-            const e = acheterBooster(magasin.etat);
-            if (!e) return annoncer(`Il te faut ${REGLES.prixBooster} jetons. Joue ou clique sur le croupier !`);
-            magasin.maj(e);
-            annoncer('Booster acheté ! Tu peux l’ouvrir.');
-          }, '🎁'),
-          bouton('Ouvrir un booster', () => {
-            const r = ouvrirBooster(magasin.etat, ANNEES, rng);
-            if (!r) return annoncer('Aucun booster à ouvrir. Achète-en un ou gagne une partie.');
-            magasin.maj(r.etat);
-            resultat.replaceChildren(...r.tirage.map(carteTiree));
-            majDoublons();
-            annoncer(`Booster ouvert : ${r.tirage.map((t) => `${t.annee}${t.nouvelle ? ' (nouvelle)' : ''}`).join(', ')}.`);
-          }, '✨'),
-        ),
-        resultat,
-        doublons,
-        bouton('Échanger 3 doublons', () => {
-          if (!peutReroll(magasin.etat)) return annoncer(`Il te faut ${REGLES.doublonsReroll} doublons et au moins une carte manquante.`);
-          const r = reroll(magasin.etat, ANNEES, rng);
-          magasin.maj(r.etat);
-          resultat.replaceChildren(carteTiree({ annee: r.annee, nouvelle: true }));
-          majDoublons();
-          annoncer(`Échange réussi : la carte ${r.annee} rejoint ton classeur !`);
-        }, '🔄'),
-      ];
-    },
-
-    classeur() {
-      const e = magasin.etat;
-      const grille = el('ul', { class: 'casino__classeur' }, ...ANNEES.map((a) => {
-        const n = e.cartes[a] ?? 0;
-        if (n === 0) {
-          return el('li', { class: 'casino__case casino__case--vide' },
-            el('span', { class: 'casino__case-annee', text: String(a) }), el('span', { text: 'Verrouillée' }));
-        }
-        return el('li', { class: `casino__case casino__case--${rarete(a)}` },
-          el('button', { type: 'button', onclick: () => { cible = a; dialog.close(); } },
-            el('span', { class: 'casino__case-annee', text: String(a) }),
-            el('span', { text: TITRES[a] }),
-            el('span', { class: 'casino__case-rarete', text: `${RARETES[rarete(a)]}${n > 1 ? ` · x${n}` : ''}` })));
-      }));
-      const libre = e.visiteLibre
-        ? el('p', { text: 'Visite libre activée : toute la frise est visible.' })
-        : bouton('Visite libre : tout débloquer sans jouer', () => {
-          magasin.maj(activerVisiteLibre(magasin.etat));
-          dire('Je te fais un passe VIP : toute la frise est à toi !');
-          vue('classeur');
-        }, '🎟️');
-      return [
-        'Classeur',
-        el('p', { text: `${nbObtenues(e)}/${ANNEES.length} cartes. Choisis une carte obtenue pour voir son année dans la frise.` }),
-        grille,
-        libre,
-      ];
-    },
-  };
-
-  function vue(nom) {
-    const [titre, ...contenu] = VUES[nom]();
-    const h3 = el('h3', { id: 'casino-vue', tabindex: '-1', text: titre });
-    zone.replaceChildren(h3, ...contenu);
-    annoncer('');
-    h3.focus();
-  }
-
   async function ouvrir() {
     if (typeof dialog.showModal === 'function') dialog.showModal();
     else dialog.setAttribute('open', '');
     dialog.classList.remove('casino--costume');
     dire("C'est l'heure du du-du-duel ! … Une seconde, j'enfile mon costume.");
-    vue('accueil');
-    await delai(800);
+    await delai(900);
     dialog.classList.add('casino--costume');
     dire('Bienvenue à ma table ! Choisis ton jeu.');
   }
 
-  return { dialog, ouvrir, vue };
+  return { dialog, ouvrir, ctx };
 }

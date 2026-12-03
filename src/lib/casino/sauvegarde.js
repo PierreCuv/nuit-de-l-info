@@ -15,7 +15,7 @@ function nettoyer(brut) {
   return {
     jetons: entierPositif(brut.jetons) ? brut.jetons : base.jetons,
     cartes: Object.keys(cartes).length ? cartes : base.cartes,
-    boosters: entierPositif(brut.boosters) ? brut.boosters : base.boosters,
+    dores: entierPositif(brut.dores) ? brut.dores : base.dores,
     visiteLibre: brut.visiteLibre === true,
   };
 }
