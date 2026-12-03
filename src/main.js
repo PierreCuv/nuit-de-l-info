@@ -5,6 +5,7 @@ import { monterChatbot } from './components/chatbot.js';
 import { monterMascotte } from './components/mascotte.js';
 import { installerVisite } from './components/visite.js';
 import { installerSouvenirs } from './components/souvenirs.js';
+import { installerDoom } from './components/doom.js';
 
 /**
  * Construit la frise verticale dans `liste` et fait apparaître les étapes au fur et à mesure du défilement.
@@ -60,3 +61,4 @@ if (document.getElementById('contenu')) {
 }
 const avatarPied = document.getElementById('avatar-pied');
 if (avatarPied) installerCasino({ pied: avatarPied, frise: liste });
+installerDoom(); // easter egg : taper « iddqd »
