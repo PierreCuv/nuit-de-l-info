@@ -2,6 +2,7 @@ import { el, bouton, attendre } from './outils.js';
 import { creerAvatar } from '../avatar.js';
 import { conseillerLocal } from './ia.js';
 import { svg } from './visuels.js';
+import { sons, boutonSons } from './sons.js';
 import { compteurs } from './commun.js';
 import { ouvrirRoulette } from './roulette-ui.js';
 import { ouvrirBlackjack } from './blackjack-ui.js';
@@ -10,7 +11,13 @@ import { ouvrirBoutique } from './booster-ui.js';
 import { ouvrirClasseur } from './classeur-ui.js';
 import { REGLES, crediter } from '../../lib/casino/collection.js';
 
-const MERCIS = ['Un pourboire ? Merci !', 'Tiens, des jetons.', 'Allez, je te fais crédit.', 'La maison régale !'];
+export const MERCIS = [
+  'Un pourboire ? Merci !',
+  'Tiens, des jetons.',
+  'Allez, je te fais crédit.',
+  'La maison régale !',
+  "Il n'y a pas de perdants, seulement des personnes qui ont arrêté trop tôt.",
+];
 
 /** Comptoir du croupier : SVG constant, tapis vert, bois, jetons. */
 const COMPTOIR = `<svg viewBox="0 0 400 130" xmlns="http://www.w3.org/2000/svg" focusable="false" aria-hidden="true">
@@ -62,7 +69,8 @@ export function creerTable(
       if (maintenant - dernierClic < 250) return; // pas d'autoclic
       dernierClic = maintenant;
       magasin.maj(crediter(magasin.etat, REGLES.gainClic));
-      dire(`${MERCIS[magasin.etat.jetons % MERCIS.length]} +${REGLES.gainClic} jetons.`);
+      dire(`${MERCIS[Math.floor(magasin.etat.jetons / REGLES.gainClic) % MERCIS.length]} +${REGLES.gainClic} jetons.`);
+      sons.jouer('jeton');
       croupier.classList.remove('casino__croupier--clic');
       void croupier.offsetWidth;
       croupier.classList.add('casino__croupier--clic');
@@ -83,9 +91,11 @@ export function creerTable(
     el('div', { class: 'casino__panneau' },
       el('div', { class: 'casino__haut' },
         el('h2', { id: 'casino-titre', text: 'La table du croupier' }),
+        boutonSons(),
         bouton('Quitter la table', () => dialog.close())),
       compteurs(magasin),
       el('p', { class: 'jeu__aide', text: 'Clique sur le croupier pour gagner des jetons. Gagne une partie pour gagner des jetons dorés, échange-les contre des boosters : chaque carte restaure une année de la frise.' }),
+      el('p', { class: 'casino__mention', text: 'Jeu sans argent réel — jetons fictifs. Ici, on ne gagne que des souvenirs.' }),
       el('nav', { class: 'casino__tuiles', 'aria-label': 'Jeux et collection' },
         tuile('roulette', 'Roulette', 'Mise sur ton numéro', () => ouvrirRoulette(ctx)),
         tuile('blackjack', 'Blackjack', 'Approche-toi de 21', () => ouvrirBlackjack(ctx)),

@@ -1,6 +1,7 @@
 import { el, bouton } from './outils.js';
 import { jeton } from './visuels.js';
 import { creerAvatar } from '../avatar.js';
+import { sons } from './sons.js';
 import { REGLES, miser, payer, nbObtenues, ANNEES } from '../../lib/casino/collection.js';
 
 export const VALEURS_JETONS = [5, 10, 25, 50, 100];
@@ -49,6 +50,7 @@ export function creerTableDeJeu(ctx, auNettoyage) {
   const annoncer = (t, ton = '') => {
     annonce.textContent = t;
     annonce.dataset.ton = ton;
+    if (ton) sons.jouer(ton);
   };
 
   return {
