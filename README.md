@@ -204,32 +204,98 @@ arrêtée quand l'onglet est caché ; budget de **600 000 particules** (~115 Mo)
 **Présentation orale de 5 min :** à préparer (issue #29).
 
 ### Red Bull · Prends tes ailes !
-**Objectif :** moins de 300 Mo de mémoire pendant la visite.
+**Objectif :** moins de 300 Mo de mémoire pendant la visite (notre cible interne : moins de 150 Mo hors jeux).
+**Résultat mesuré :** l'onglet du musée occupe **35 Mo** à l'accueil, **48 Mo** casino compris, **172 Mo au pic**
+(casse-briques « Casse-site » en pleine démolition). Le tas JavaScript ne dépasse jamais **25 Mo**.
+**Aucune fuite JavaScript** : tas, nœuds DOM et écouteurs reviennent au même niveau à chaque fermeture.
 
-**Mesures : à compléter** (issue #18) : mémoire de l'onglet (Gestionnaire de tâches de Chrome) et tas JS (DevTools →
-Memory) après une visite complète du musée, sur le build de production (`npm run build && npm run preview`).
+#### Mesures (4 décembre 2026, build de production, Chrome 1366×800, Windows 11)
+Parcours scripté complet : accueil → défilement de toute la frise → visite guidée (Suivant ×21) → casino (roulette,
+blackjack, machine à sous, boutique, classeur) → chatbot ouvert puis fermé → Casse-site (« Tout casser » puis quitter)
+→ DOOM (« iddqd » puis Quitter) → page 404 → retour à l'accueil. Relevés après passage du ramasse-miettes, sauf « en cours ».
 
-**Poids du build** (`npm run build`, au moment de l'écriture) : JS 54,6 Ko (20,4 Ko gzip) au chargement + 33,1 Ko
-(12,4 Ko gzip) pour la table du casino chargée à la demande ; CSS 46,9 Ko (11,1 Ko gzip).
+| Moment du parcours | Onglet (Mo) | Tas JS (Mo) | Nœuds DOM | Écouteurs | Transféré (cumul) |
+|---|---:|---:|---:|---:|---:|
+| Accueil chargé | **35,1** | 1,0 | 836 | 60 | **62 Ko** |
+| Frise entièrement défilée | 36,9 | 1,0 | 946 | 60 | 68 Ko |
+| Visite guidée terminée (21 œuvres) | 40,1 | 1,1 | 946 | 60 | 88 Ko |
+| Casino ouvert, 3 jeux joués | 48,9 | 1,4 | 1 868 | 104 | 120 Ko |
+| Casino fermé | 47,7 | 1,2 | 1 091 | 70 | 120 Ko |
+| Chatbot ouvert puis fermé | 47,7 | 1,2 | 1 131 | 77 | 120 Ko |
+| Casse-site en pleine démolition | 154,3 | 22,0 | 1 260 | 88 | 130 Ko |
+| Casse-site quitté | 57,6 | 1,5 | 1 152 | 77 | 130 Ko |
+| DOOM en cours | 94,3 | 2,9 | 1 195 | 84 | 2 044 Ko |
+| DOOM quitté (fin du parcours) | 62,2 | 1,5 | 1 154 | 81 | 2 044 Ko |
+| **Pic** (3 parcours enchaînés, Casse-site) | **171,5** | **24,4** | | | |
+| Page 404 | 51,8 | 2,0 | | | 2 063 Ko |
+| **Retour à l'accueil** | **55,5** | 2,5 | | | **2 064 Ko** |
 
-**Techniques réellement en place :**
-- **Zéro bibliothèque côté navigateur** : JS natif, les 4 dépendances ne servent qu'au build et aux tests (`package.json`).
-- **IA côté serveur** (`api/chat.js`, `api/casino.js`) : aucun modèle exécuté dans le navigateur.
-- **Chargement à la demande** : la table du casino (jeux, boutique, classeur) n'est importée qu'au premier duel
-  (`import('./table.js')` dans `src/components/casino/casino.js`) ; la fenêtre du chatbot n'est construite qu'à la
-  première ouverture (`src/components/chatbot.js`) ; le Casse-site n'est importé qu'au premier clic sur « Casser »
-  (`src/components/casse-site-lanceur.js`) et plafonne ses particules (600 000, ~115 Mo).
-- **Images sans fichier** : illustrations des cartes de la frise en SVG généré (`data:` URL, `src/lib/frise.js`),
-  jeux du casino dessinés en SVG/CSS ; images en `loading="lazy"` avec dimensions fixées (`src/components/carte.js`).
-  Seules images bitmap : les 5 avatars PNG (~140 Ko chacun, `public/avatars/`).
-- **Sons sans fichier** : bips Web Audio synthétisés ; l'`AudioContext` n'est créé qu'au premier son et fermé quand on
-  coupe le son ou que l'onglet passe en arrière-plan (`src/components/casino/sons.js`, `bonus.js`).
-- **Pas de fuite** : les fenêtres de jeu sont retirées du DOM et leurs abonnements détachés à la fermeture
-  (`src/components/casino/modal.js`) ; le chatbot annule ses écouteurs avec un `AbortController`.
-- **Frise** : un `IntersectionObserver` fait apparaître chaque carte une seule fois puis cesse de l'observer (`src/main.js`) ;
-  écouteur de défilement `passive`.
+- **Onglet** = mémoire privée du processus de rendu de l'onglet (ce qu'affiche la colonne « Empreinte mémoire » du
+  Gestionnaire de tâches de Chrome). C'est la mémoire du site.
+- **Chrome entier** (navigateur + GPU + onglet), pour être complets : 217 Mo sans le musée, 332 Mo à l'accueil,
+  582 Mo au pic. Les ~217 Mo de départ sont ceux de Chrome lui-même, quel que soit le site.
+- **Poids transféré** : 62 Ko pour ouvrir le musée (avant le passage des avatars en WebP : 173 Ko).
+  Les ~1,9 Mo de plus viennent de DOOM (`doom.wasm`, 4,4 Mo non compressé), téléchargés seulement si on tape « iddqd ».
+- **Build** (`npm run build`) : JS 61,6 Ko (23,1 Ko gzip) au chargement ; à la demande : table du casino 33,1 Ko
+  (12,4 Ko gzip) et Casse-site 20,2 Ko (8,4 Ko gzip) ; CSS 49,2 Ko (11,5 Ko gzip).
+
+**Détection de fuite** (salles interactives rejouées 3 fois de suite, `TOURS=3`) :
+
+| Après le tour | 1 | 2 | 3 |
+|---|---:|---:|---:|
+| Tas JS, casino fermé (Mo) | 1,2 | 1,6 | 1,7 |
+| Nœuds DOM / écouteurs, casino fermé | 1 091 / 70 | 1 137 / 77 | 1 137 / 77 |
+| Onglet, DOOM quitté (Mo) | 62,2 | 75,4 | 87,7 |
+
+Le tas, le DOM et les écouteurs restent stables : rien n'est retenu par notre code. Seul l'onglet garde ~12 Mo
+par partie de DOOM : le moteur est bien détruit (l'iframe est retirée, ses `ArrayBuffer` sont libérés, testé sur
+5 parties), mais Chrome garde en réserve la mémoire du WebAssembly compilé. Elle est rendue au changement de page
+(87,7 → 51,8 Mo sur la 404). Le pic du Casse-site est voulu : il est plafonné par `MAX_PARTICULES`
+(600 000 particules ≈ 115 Mo, `src/components/casse-site.js`) et tout est rendu en quittant le jeu.
+
+#### Méthode (reproductible)
+```sh
+npm run build && npx vite preview --port 4917        # terminal 1 : build de production
+npm i --no-save puppeteer-core                       # terminal 2 : outil de mesure, PAS ajouté aux dépendances
+node scripts/mesure-memoire.mjs                      # parcours complet, tableau des relevés
+TOURS=3 node scripts/mesure-memoire.mjs              # salles interactives rejouées 3 fois (fuites)
+```
+`scripts/mesure-memoire.mjs` pilote un vrai Chrome (chemin à passer en 2e argument hors Windows) par le protocole
+DevTools : `HeapProfiler.collectGarbage` puis `Runtime.getHeapUsage` (tas JS), `Performance.getMetrics` (nœuds,
+écouteurs), `Network.loadingFinished` (octets transférés), et la mémoire privée des processus Chrome (PowerShell).
+Le musée est ouvert dans un nouvel onglet : son processus de rendu est celui qui apparaît après le premier relevé.
+
+**À la main** : Chrome → Plus d'outils → Gestionnaire de tâches (colonne « Empreinte mémoire » de l'onglet), et
+DevTools → Memory → *Heap snapshot* avant et après la visite (icône poubelle = ramasse-miettes avant la capture).
+
+#### Techniques employées
+- **Zéro bibliothèque côté navigateur** : HTML, CSS et JS natifs, aucun framework ; les 4 dépendances ne servent qu'au
+  build et aux tests (`package.json`).
+- **IA côté serveur uniquement** (`api/chat.js`, `api/casino.js`) : aucun modèle dans le navigateur. Le conseiller du
+  casino limite ses appels (3 au plus, délai max 5 s, `src/components/casino/ia.js`).
+- **Chargement à la demande** (`import()` dynamique) : la table du casino au premier duel
+  (`src/components/casino/casino.js`), le Casse-site au premier clic (`src/components/casse-site-lanceur.js`), DOOM
+  seulement sur la route secrète `#/iddqd` (`src/components/doom.js`) ; la fenêtre du chatbot est construite à sa
+  première ouverture (`src/components/chatbot.js`).
+- **Libérer en fermant** : DOOM tourne dans une iframe **retirée du DOM** en quittant, ce qui arrête le moteur et
+  libère sa mémoire (`src/components/doom.js`) ; les fenêtres du casino sont retirées du DOM et leurs abonnements
+  détachés (`src/components/casino/modal.js`) ; le Casse-site arrête sa boucle `requestAnimationFrame`, retire ses
+  canvas et tous ses écouteurs d'un coup (`AbortController`, `src/components/casse-site.js`).
+- **Écouteurs nettoyables** : `AbortController` / `{ signal }` dans le chatbot, la mascotte, les souvenirs et le
+  Casse-site (`src/components/chatbot.js`, `mascotte.js`, `souvenirs.js`, `casse-site.js`) ; écouteur de défilement `passive`.
+- **Rien ne tourne hors écran** : le Casse-site met sa boucle en pause quand l'onglet est caché (`visibilitychange`) ;
+  la mascotte coupe son minuteur d'inactivité et déconnecte son `IntersectionObserver` (`src/components/mascotte.js`) ;
+  la frise cesse d'observer chaque carte une fois apparue (`src/main.js`).
+- **Budget mémoire explicite** pour le jeu le plus lourd : plafond `MAX_PARTICULES` et tableaux typés
+  (`Float32Array`, `Uint32Array`…) pour les particules (`src/lib/casse-site.js`).
+- **Images légères** : illustrations de la frise en SVG généré (`data:` URL, `src/lib/frise.js`), jeux du casino
+  dessinés en SVG/CSS ; les 5 avatars passés de PNG à **WebP** (714 Ko → 100 Ko, rendu identique), dimensionnés pour
+  un écran HD, `loading="lazy"` et `decoding="async"` (`src/components/avatar.js`, `src/components/carte.js`).
+- **Sons sans fichier** : bips Web Audio synthétisés ; l'`AudioContext` n'est créé qu'au premier son et fermé quand
+  on coupe le son ou que l'onglet passe en arrière-plan (`src/components/casino/sons.js`, `bonus.js`).
 - **Animations légères** : `transform`/`opacity`, pas de `filter`/`backdrop-filter` sur le casino, tout coupé avec
   `prefers-reduced-motion`.
+- **Mesuré, pas supposé** : `scripts/mesure-memoire.mjs` rejoue le parcours et vérifie l'absence de fuite.
 
 ### Deliwrapp · To IA or not to BE
 **Où :** bouton **« Contrôle IA · Détective »** (loupe) en bas à droite de l'écran, sur la page du musée. Optionnel, il ne
