@@ -1,5 +1,6 @@
 import { cartesFrise, progression } from './lib/frise.js';
 import { creerCarte } from './components/carte.js';
+import { monterChatbot } from './components/chatbot.js';
 
 /**
  * Construit la frise verticale dans `liste` et fait apparaître les étapes au fur et à mesure du défilement.
@@ -45,3 +46,4 @@ const liste = document.getElementById('frise');
 if (liste) afficherFrise(liste);
 const barre = document.getElementById('progression');
 if (barre) suivreProgression(barre);
+if (document.getElementById('contenu')) monterChatbot(document.body);
