@@ -1,0 +1,32 @@
+/* Barre de visite guidée : reste visible en haut pendant le parcours de la frise. */
+.visite {
+  position: sticky;
+  top: .5rem;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: .75rem;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto 1.5rem;
+  padding: .5rem 1rem;
+  background: rgb(5 15 44 / .92);
+  border: 1px solid var(--bordure);
+  border-radius: var(--rayon);
+}
+.visite button {
+  min-height: 44px;
+  padding: .5rem 1.1rem;
+  font: inherit;
+  font-weight: 700;
+  color: var(--nuit);
+  background: var(--jaune);
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.visite button:disabled { opacity: .45; cursor: not-allowed; }
+.visite button:focus-visible { outline: 3px solid var(--texte); outline-offset: 3px; }
+.visite__statut { margin: 0; min-width: 10rem; text-align: center; }
