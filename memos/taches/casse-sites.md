@@ -49,12 +49,19 @@ Bouton « 🔨 Casser le musée » → mode démolition par-dessus la page :
 - 20:20 — sol qui descend : le tas glissait en bloc (1 cellule/pas). Maintenant un grain sans appui
   se détache en chute libre (`DETACHEMENT` = 0,5 de chance par pas, jamais juste après celui du dessous)
   → pluie fluide. Tas de 6 000 grains descendu de 1 000 px : reposé en 1,9 s. 47 tests, couverture 97 %.
+- 20:40 — « trop 1 par 1 » : chaque grain sans appui part à 85 % par pas, avec sa propre vitesse de départ
+  → le tas s'éboule presque d'un coup en se dispersant (reposé en 1,15 s, >100 vitesses différentes).
+  « Tout casser » : particules au ralenti = rendu trop lourd (1 clearRect/drawImage par particule).
+  Masques passés à 1 octet par cellule, image recomposée une fois par image (destination-in) ;
+  couleur stockée sur le grain. 47 tests, couverture 97 %, build 11,9 Ko.
 
 ## Essayé / échoué
 - v1 en briques (8×4 cellules) : jugé moins joli que des particules directes → remplacé en v2.
 - Canvas `position: fixed; inset: 0` sans width/height 100 % : sur écran HD il dépasse l'écran.
 - `src/main.test.js` (socle) est instable (~1/3) : attend la salle avec setTimeout(0). Pas notre fichier.
 - Sable qui descend d'une cellule par pas quand le sol bouge : le tas glisse en bloc, pas fluide.
+- Chute libre « un grain sur deux, jamais juste après celui du dessous » : effet goutte-à-goutte, moche.
+- Masque mis à jour par particule (clearRect/drawImage) : des milliers d'opérations canvas par image.
 - Physique à 1 pas par image : trop lent sur un écran à 30 Hz → pas fixe de 60/s (`PAS_MS`).
 - Fond hérité du parent (ex. dégradé) : faux rendu → on ne dessine que le fond propre de l'élément ;
   cellules transparentes = pas de particule (paramètre `visible` de `desintegrer`).

@@ -15,8 +15,8 @@ export const GRAVITE = 1;
 export const VITESSE_MAX = 14;
 /** Délai (en pas) par cellule de distance à l'impact : vitesse de l'onde de désintégration. */
 export const ONDE = 0.05;
-/** Chance, à chaque pas, qu'un grain sans appui se détache du tas (sinon il attend). */
-export const DETACHEMENT = 0.5;
+/** Chance, à chaque pas, qu'un grain sans appui se détache du tas (un peu de hasard = bord irrégulier). */
+export const DETACHEMENT = 0.85;
 
 /**
  * @param {number} largeur en cellules
@@ -217,8 +217,6 @@ function enlever(monde, k) {
 function coulerSable(monde) {
   const { largeur, grille, lignes, grains, alea } = monde;
   const versDroite = monde.temps % 2 === 0; // alterner évite que le sable penche toujours du même côté
-  /** Cases libérées pendant ce pas : le grain du dessus attend au moins un pas avant de suivre. */
-  const liberees = new Set();
   // Le sable sous le sol (partie de la page au-dessous de l'écran) reste figé.
   for (let y = Math.min(monde.sol, monde.hauteur) - 2; y >= 0; y--) {
     if (lignes[y] === 0) continue;
@@ -230,12 +228,12 @@ function coulerSable(monde) {
       if (k === 0) continue;
       if (grille[dessous + x] === 0) {
         // Plus rien dessous (ex. le sol est descendu) : le grain se détache et tombe en chute libre.
-        // Un par un et avec du hasard, pour que le tas s'effrite en pluie au lieu de glisser en bloc.
-        if (liberees.has(dessous + x) || alea() > DETACHEMENT) continue;
+        // Tout le tas part presque ensemble, mais chaque grain avec sa propre vitesse de départ :
+        // il s'éboule en se dispersant au lieu de glisser d'un bloc.
+        if (alea() > DETACHEMENT) continue;
         grille[ligne + x] = 0;
         lignes[y]--;
-        liberees.add(ligne + x);
-        Object.assign(grains[k - 1], { etat: 'vol', vx: (alea() - 0.5) * 0.4, vy: 0 });
+        Object.assign(grains[k - 1], { etat: 'vol', vx: (alea() - 0.5) * 0.8, vy: alea() * 2 });
         continue;
       }
       const gauche = x > 0 && grille[dessous + x - 1] === 0;

@@ -33,7 +33,7 @@ export function activerCasseSite({ retourFocus } = {}) {
   /**
    * Éléments cassés, positions en px de page. `source` = photo intacte, `masque` = ce qui en reste
    * (on y efface chaque particule qui part, on la redessine quand elle revient).
-   * @type {Map<string, { noeud: HTMLElement, x: number, y: number, source: HTMLCanvasElement, masque: HTMLCanvasElement, couleurs: Uint32Array, l: number }>}
+   * @type {Map<string, { noeud: HTMLElement, x: number, y: number, source: HTMLCanvasElement, masque: HTMLCanvasElement, alpha: HTMLCanvasElement, ctxAlpha: CanvasRenderingContext2D, trous: ImageData, l: number, sale: boolean }>}
    */
   const elements = new Map();
   let outil = 'marteau';
@@ -99,13 +99,25 @@ export function activerCasseSite({ retourFocus } = {}) {
     const source = photographier(noeud, { x: page.x - scrollX, y: page.y - scrollY, l: rect.l * CELLULE, h: rect.h * CELLULE }, densite);
     const couleurs = couleursParCellule(source, rect.l, rect.h, CELLULE * densite);
     const id = `e${suivant++}`;
+    const premier = monde.grains.length;
     const n = desintegrer(monde, id, rect, impact, (sx, sy) => couleurs[sy * rect.l + sx] !== 0);
     if (n === 0) return 0;
-    const masque = el('canvas');
+    // Chaque grain garde sa couleur : le dessin n'a plus à chercher son élément.
+    for (let k = premier; k < monde.grains.length; k++) {
+      const g = monde.grains[k];
+      g.couleur = couleurs[g.sy * rect.l + g.sx];
+    }
+    // Masque à la résolution des cellules (1 octet par particule) : opaque = particule encore en place.
+    const alpha = el('canvas');
+    alpha.width = rect.l;
+    alpha.height = rect.h;
+    const ctxAlpha = alpha.getContext('2d');
+    const trous = ctxAlpha.createImageData(rect.l, rect.h);
+    for (let i = 0; i < rect.l * rect.h; i++) trous.data[i * 4 + 3] = 255;
+    const masque = el('canvas'); // image affichée = source découpée par le masque
     masque.width = source.width;
     masque.height = source.height;
-    masque.getContext('2d').drawImage(source, 0, 0);
-    elements.set(id, { noeud, ...page, source, masque, couleurs, l: rect.l });
+    elements.set(id, { noeud, ...page, source, masque, alpha, ctxAlpha, trous, l: rect.l, sale: true });
     noeud.style.visibility = 'hidden';
     annonce.textContent = `${NOMS[noeud.tagName] ?? "L'élément"} part en poussière : ${n} particules !`;
     return n;
@@ -160,17 +172,28 @@ export function activerCasseSite({ retourFocus } = {}) {
   }
 
   /** Répercute sur les masques les particules parties ou revenues. */
+  // Un octet par particule qui part ou arrive ; l'image n'est recomposée qu'une fois par image (dessiner).
+  function marquer(g, opaque) {
+    const e = elements.get(g.id);
+    e.trous.data[(g.sy * e.l + g.sx) * 4 + 3] = opaque;
+    e.sale = true;
+  }
+
+  function recomposer(e) {
+    e.ctxAlpha.putImageData(e.trous, 0, 0);
+    const c = e.masque.getContext('2d');
+    c.globalCompositeOperation = 'copy';
+    c.drawImage(e.source, 0, 0);
+    c.globalCompositeOperation = 'destination-in';
+    c.imageSmoothingEnabled = false;
+    c.drawImage(e.alpha, 0, 0, e.masque.width, e.masque.height);
+    c.globalCompositeOperation = 'source-over';
+    e.sale = false;
+  }
+
   function mettreAJourMasques({ partis, arrives, repares }) {
-    const cote = CELLULE * densite;
-    for (const g of partis) {
-      const e = elements.get(g.id);
-      e.masque.getContext('2d').clearRect(Math.floor(g.sx * cote), Math.floor(g.sy * cote), Math.ceil(cote), Math.ceil(cote));
-    }
-    for (const g of arrives) {
-      const e = elements.get(g.id);
-      const [x, y, c] = [Math.floor(g.sx * cote), Math.floor(g.sy * cote), Math.ceil(cote)];
-      e.masque.getContext('2d').drawImage(e.source, x, y, c, c, x, y, c, c);
-    }
+    for (const g of partis) marquer(g, 0);
+    for (const g of arrives) marquer(g, 255);
     for (const id of repares) {
       elements.get(id).noeud.style.visibility = '';
       elements.delete(id);
@@ -182,6 +205,7 @@ export function activerCasseSite({ retourFocus } = {}) {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, toile.width, toile.height);
     for (const e of elements.values()) {
+      if (e.sale) recomposer(e);
       ctx.drawImage(e.masque, Math.round((e.x - scrollX) * densite), Math.round((e.y - scrollY) * densite));
     }
     // Seules les particules de la partie visible de la page sont recopiées dans le calque.
@@ -193,8 +217,7 @@ export function activerCasseSite({ retourFocus } = {}) {
       const x = Math.round(g.x) - x0;
       const y = Math.round(g.y) - y0;
       if (x < 0 || y < 0 || x >= vueL || y >= vueH) continue;
-      const e = elements.get(g.id);
-      pixelsCalque[y * vueL + x] = e.couleurs[g.sy * e.l + g.sx];
+      pixelsCalque[y * vueL + x] = g.couleur;
     }
     ctxCalque.putImageData(imageCalque, 0, 0);
     ctx.imageSmoothingEnabled = false;
