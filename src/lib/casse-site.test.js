@@ -146,6 +146,26 @@ describe('casse-site : restaurer', () => {
     expect(monde.grains).toHaveLength(0);
   });
 
+  it("réparer un élément pendant que d'autres volent ou attendent encore l'onde ne les perd pas", () => {
+    const monde = creerMonde(80, 60, fixe);
+    desintegrer(monde, 'petit', { x: 2, y: 2, l: 3, h: 2 }, { x: 2, y: 2 });
+    desintegrer(monde, 'vole', { x: 20, y: 2, l: 4, h: 2 }, { x: 20, y: 2 });
+    desintegrer(monde, 'loin', { x: 60, y: 2, l: 4, h: 2 }, { x: -300, y: 2 }); // onde partie de loin : part tard
+    avancerN(monde, 2);
+    // On rattrape les 6 particules de « petit » en plein vol, chacune là où elle est.
+    const petit = monde.grains.filter((g) => g.id === 'petit');
+    expect(petit.every((g) => g.etat === 'vol')).toBe(true);
+    for (const g of petit) restaurer(monde, g.x, g.y, 0.1);
+    const { repares } = avancerN(monde, 8);
+    expect(repares).toEqual(['petit']); // réparé et retiré : les indices des autres ont changé
+    expect(etats(monde).some((e) => e === 'attente')).toBe(true); // « loin » n'est pas encore parti
+    avancerN(monde, 300);
+    expect(etats(monde).every((e) => e === 'sable')).toBe(true);
+    expect(monde.grains).toHaveLength(16);
+    expect(grilleCoherente(monde)).toBe(true);
+    expect(charge(monde)).toBe(16);
+  });
+
   it('réparer un élément ne dérange pas le sable des autres', () => {
     const monde = creerMonde(40, 30, fixe);
     desintegrer(monde, 'a', { x: 2, y: 0, l: 4, h: 2 }, { x: 2, y: 0 });

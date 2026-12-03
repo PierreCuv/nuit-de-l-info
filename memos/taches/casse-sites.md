@@ -75,6 +75,16 @@ Bouton « 🔨 Casser le musée » → mode démolition par-dessus la page :
   - Budget mémoire : page de 3 écrans = 437 000 particules, +79 Mo (~180 o/particule), cassée en 0,23 s.
     Plafond `MAX_PARTICULES` = 600 000 (~110 Mo) ; au-delà, le bas de page tient bon (« saturé »).
   57 tests, couverture 97,85 %, build 13,2 Ko.
+- 22:40 — « ça lague » : optimisation (mesuré dans le navigateur, Tout casser sur toute la page puis chute) :
+  travail par image médiane 12,9 → 0,3 ms, 90 % des images 18,3 → 11,4 ms, pire image 226 → 71 ms.
+  - au repos le monde coûtait 4,7 ms/pas (on reparcourait tout) → 0 : liste `actifs`, file de l'onde par pas,
+    lignes `remue` (seules les lignes où quelque chose a pu bouger sont revérifiées) ;
+  - particules en tableaux typés (Float32/Int32/Uint8) ; `monde.grains[k]` = simple vue (getters) ;
+  - quand presque tout bouge : balayage dans l'ordre de la mémoire, chute libre faite en ligne (`balayer`) ;
+  - hauteur de sable par colonne (`sommet`) : voie libre et atterrissage sans remonter la colonne case à case ;
+  - rendu : le sable est recopié d'un bloc depuis `teinte` (couleur par cellule), seules les particules en
+    mouvement sont dessinées une à une ; masques hors écran ignorés ; poids tenu à jour (O(1)).
+  58 tests, couverture 98,1 %, build 16,5 Ko (6,9 Ko gzip).
 
 ## Essayé / échoué
 - v1 en briques (8×4 cellules) : jugé moins joli que des particules directes → remplacé en v2.
@@ -85,6 +95,7 @@ Bouton « 🔨 Casser le musée » → mode démolition par-dessus la page :
 - Détachement au hasard (50 % puis 85 % par pas) : le tas se vide par le dessous et reste en falaise.
 - Grain qui s'arrête net à l'atterrissage : une pluie dense monte en colonne → il doit rouler.
 - Page qui remonte toute seule quand on répare : elle se bat contre le défilement (bloqué 5-6 s).
+- Liste des actives dans l'ordre d'arrivée : 2× plus lente que le parcours dans l'ordre de la mémoire quand tout bouge.
 - Masque mis à jour par particule (clearRect/drawImage) : des milliers d'opérations canvas par image.
 - Physique à 1 pas par image : trop lent sur un écran à 30 Hz → pas fixe de 60/s (`PAS_MS`).
 - Fond hérité du parent (ex. dégradé) : faux rendu → on ne dessine que le fond propre de l'élément ;

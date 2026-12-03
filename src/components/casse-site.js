@@ -1,5 +1,5 @@
 import { el } from '../lib/dom.js';
-import { creerMonde, definirSol, desintegrer, recasser, frapper, restaurer, toutRestaurer, avancer, charge, enfoncement } from '../lib/casse-site.js';
+import { creerMonde, definirSol, desintegrer, recasser, frapper, restaurer, toutRestaurer, avancer, charge, enfoncement, ETAT_VOL, ETAT_RETOUR } from '../lib/casse-site.js';
 import { photographier, couleursParCellule } from './casse-site-photo.js';
 import '../styles/casse-site.css';
 
@@ -14,7 +14,7 @@ const PAS_MS = 1000 / 60;
 const ACCEL_POIDS = 2;
 const VITESSE_POIDS_MAX = 160;
 /**
- * Budget mémoire (défi Red Bull ≤ 300 Mo) : ~180 octets par particule, donc 600 000 ≈ 110 Mo.
+ * Budget mémoire (défi Red Bull ≤ 300 Mo) : ~190 octets par particule (mesuré), donc 600 000 ≈ 115 Mo.
  * Au-delà, on ne casse plus rien tant qu'on n'a pas réparé un peu.
  */
 const MAX_PARTICULES = 600_000;
@@ -114,7 +114,7 @@ export function activerCasseSite({ retourFocus, maxParticules = MAX_PARTICULES }
     // Chaque grain garde sa couleur : le dessin n'a plus à chercher son élément.
     for (let k = premier; k < monde.grains.length; k++) {
       const g = monde.grains[k];
-      g.couleur = couleurs[g.sy * rect.l + g.sx];
+      monde.COULEUR[k] = couleurs[g.sy * rect.l + g.sx];
     }
     // Masque à la résolution des cellules (1 octet par particule) : opaque = particule encore en place.
     const alpha = el('canvas');
@@ -224,25 +224,34 @@ export function activerCasseSite({ retourFocus, maxParticules = MAX_PARTICULES }
   function dessiner() {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, toile.width, toile.height);
+    // Éléments (ce qui reste accroché) : seulement ceux à l'écran, recomposés seulement s'ils ont changé.
     for (const e of elements.values()) {
+      if (e.y > scrollY + innerHeight || e.y + e.masque.height / densite < scrollY) continue;
       if (e.sale) recomposer(e);
       ctx.drawImage(e.masque, Math.round((e.x - scrollX) * densite), Math.round((e.y - scrollY) * densite));
     }
-    // Seules les particules de la partie visible de la page sont recopiées dans le calque.
-    const x0 = Math.floor(scrollX / CELLULE);
+    // Le sable de la partie visible : recopié d'un bloc depuis la grille des couleurs (le monde fait la
+    // largeur de l'écran, donc les lignes visibles sont contiguës).
     const y0 = Math.floor(scrollY / CELLULE);
-    pixelsCalque.fill(0);
-    for (const g of monde.grains) {
-      if (g.etat === 'attente' || g.etat === 'place') continue; // dessinées par le masque
-      const x = Math.round(g.x) - x0;
-      const y = Math.round(g.y) - y0;
-      if (x < 0 || y < 0 || x >= vueL || y >= vueH) continue;
-      pixelsCalque[y * vueL + x] = g.couleur;
+    const visible = monde.teinte.subarray(y0 * vueL, Math.min(monde.hauteur, y0 + vueH) * vueL);
+    pixelsCalque.set(visible);
+    pixelsCalque.fill(0, visible.length);
+    // Puis les particules en mouvement, une par une.
+    const { X, Y, ETAT, COULEUR } = monde;
+    const point = (k) => {
+      const x = Math.round(X[k]);
+      const y = Math.round(Y[k]) - y0;
+      if (x >= 0 && y >= 0 && x < vueL && y < vueH) pixelsCalque[y * vueL + x] = COULEUR[k];
+    };
+    if (monde.balayage) {
+      for (let k = 0; k < monde.grains.length; k++) if (ETAT[k] === ETAT_VOL || ETAT[k] === ETAT_RETOUR) point(k);
+    } else {
+      for (const k of monde.actifs) point(k);
     }
     ctxCalque.putImageData(imageCalque, 0, 0);
     ctx.imageSmoothingEnabled = false;
     const cote = CELLULE * densite;
-    ctx.drawImage(calque, Math.round((x0 * CELLULE - scrollX) * densite), Math.round((y0 * CELLULE - scrollY) * densite), vueL * cote, vueH * cote);
+    ctx.drawImage(calque, Math.round(-scrollX * densite), Math.round((y0 * CELLULE - scrollY) * densite), vueL * cote, vueH * cote);
   }
 
   // Poids des débris : la page descend jusqu'à l'enfoncement voulu. Elle ne remonte jamais toute seule
