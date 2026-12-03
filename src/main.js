@@ -6,6 +6,7 @@ import { installerCasseSite } from './components/casse-site-lanceur.js';
 import { monterMascotte } from './components/mascotte.js';
 import { installerVisite } from './components/visite.js';
 import { installerSouvenirs } from './components/souvenirs.js';
+import { afficherSortie } from './components/sortie.js';
 
 /**
  * Construit la frise verticale dans `liste` et fait apparaître les étapes au fur et à mesure du défilement.
@@ -64,3 +65,6 @@ if (avatarPied) installerCasino({ pied: avatarPied, frise: liste });
 
 // Défi Capgemini : bouton de la nav + un bouton dans chaque fenêtre (le jeu est chargé au clic).
 installerCasseSite(document.getElementById('casse-site'));
+
+const sortie = document.getElementById('sortie');
+if (sortie) afficherSortie(sortie);
