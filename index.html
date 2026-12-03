@@ -3,20 +3,57 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Musée des réussites de l'Humanité 2006-2046</title>
+    <title>Musée des réussites de l'Humanité · Frise 2026-2046</title>
     <link rel="stylesheet" href="/src/styles/base.css" />
   </head>
   <body>
     <a class="evitement" href="#contenu">Aller au contenu</a>
-    <header>
+    <div class="decor" aria-hidden="true"></div>
+
+    <header class="entete">
+      <a class="marque" href="#">
+        <svg class="marque__logo" viewBox="0 0 40 40" aria-hidden="true">
+          <path d="M26 6a15 15 0 1 0 8 22 12 12 0 1 1-8-22z" fill="currentColor" />
+          <circle cx="31" cy="10" r="2.5" fill="currentColor" />
+        </svg>
+        <span>Musée de l'Humanité</span>
+      </a>
       <nav aria-label="Navigation principale">
-        <a href="#/">Accueil</a>
-        <a href="#/plan">Plan du musée</a>
-        <button type="button" id="casse-site" data-casse-site-ignorer>🔨 Casser le musée</button>
+        <a href="#frise" aria-current="page">La frise</a>
+        <a href="#a-propos">À propos</a>
+        <button type="button" id="casse-site" class="entete__casse" data-casse-site-ignorer>🔨 Casser le musée</button>
       </nav>
     </header>
-    <main id="contenu"></main>
-    <footer><p>Nuit de l'Info 2026. Les œuvres datées après 2026 sont de la fiction.</p></footer>
+
+    <main id="contenu">
+      <section class="intro">
+        <p class="intro__surtitre">Archives du futur · 2026 — 2046</p>
+        <h1>Le musée des <em>réussites</em> de l'Humanité</h1>
+        <p class="intro__sous-titre">Explorez vingt années de progrès, d'idées et de réussites humaines.</p>
+      </section>
+
+      <div class="axe">
+        <p class="axe__badge">20 ans de progrès</p>
+        <ol id="frise" class="frise" aria-label="Frise chronologique 2026 à 2046"></ol>
+        <p class="suite"><span lang="en">To be continued…</span></p>
+        <p class="suite__texte">L'histoire de l'Humanité ne s'arrête pas en 2046.</p>
+      </div>
+    </main>
+
+    <footer id="a-propos" class="pied">
+      <div id="avatar-pied"></div>
+      <p>Nuit de l'Info 2026. Les cartes datées après 2026 sont de la fiction.</p>
+    </footer>
+
+    <div class="progression" aria-hidden="true">
+      <p class="progression__aide">Survolez ou sélectionnez une carte pour la lire</p>
+      <div class="progression__ligne">
+        <span>2026</span>
+        <div id="progression" class="progression__piste"><div class="progression__remplissage"></div></div>
+        <span>2046</span>
+      </div>
+    </div>
+
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

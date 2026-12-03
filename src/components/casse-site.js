@@ -83,10 +83,17 @@ export function activerCasseSite({ retourFocus, maxParticules = MAX_PARTICULES }
   const ignore = (noeud) => noeud.closest('.casse-site-barre, .casse-site-toile, [data-casse-site-ignorer]');
   const aLEcran = (r) => r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth;
 
-  /** Cassable : visible, pas trop grand (pas toute la page) et pas une pièce du jeu. */
+  /** Fixe ou collé à l'écran (barre de progression, bouton du chatbot…) : il flotte, il ne fait pas partie de la page. */
+  const flotte = (noeud) => ['fixed', 'sticky'].includes(getComputedStyle(noeud).position);
+  function flottant(noeud) {
+    for (let n = noeud; n && n !== document.body; n = n.parentElement) if (flotte(n)) return true;
+    return false;
+  }
+
+  /** Cassable : visible, pas trop grand (pas toute la page), pas flottant et pas une pièce du jeu. */
   function cassable(noeud) {
     if (!(noeud instanceof HTMLElement) || noeud === document.body || noeud === document.documentElement) return false;
-    if (ignore(noeud) || getComputedStyle(noeud).visibility === 'hidden') return false;
+    if (ignore(noeud) || getComputedStyle(noeud).visibility === 'hidden' || flottant(noeud)) return false;
     const r = noeud.getBoundingClientRect();
     return r.width >= CELLULE && r.height >= CELLULE && r.width * r.height < innerWidth * innerHeight * 0.4;
   }
@@ -168,7 +175,7 @@ export function activerCasseSite({ retourFocus, maxParticules = MAX_PARTICULES }
   /** Les plus grands blocs cassables de toute la page (une carte entière plutôt que ses morceaux). */
   function blocsDeLaPage(noeud, blocs = []) {
     for (const enfant of noeud.children) {
-      if (!(enfant instanceof HTMLElement) || ignore(enfant)) continue;
+      if (!(enfant instanceof HTMLElement) || ignore(enfant) || flotte(enfant)) continue;
       if (cassable(enfant)) blocs.push(enfant);
       else blocsDeLaPage(enfant, blocs);
     }

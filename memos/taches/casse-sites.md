@@ -85,6 +85,15 @@ Bouton « 🔨 Casser le musée » → mode démolition par-dessus la page :
   - rendu : le sable est recopié d'un bloc depuis `teinte` (couleur par cellule), seules les particules en
     mouvement sont dessinées une à une ; masques hors écran ignorés ; poids tenu à jour (O(1)).
   58 tests, couverture 98,1 %, build 16,5 Ko (6,9 Ko gzip).
+- 23:10 — **branché sur le vrai site** (main : frise, casino, chatbot, visite) ; on ne passe plus par la démo.
+  - main mergé dans la branche ; conflits du socle (#3 arrivé autrement sur main) : version de main gardée,
+    puis on remet seulement le bouton (nav de `index.html`, classe `entete__casse` dans `base.css`) et
+    le chargement au clic (`src/main.js`).
+  - ce qui flotte (fixe/collé : barre de progression, bouton du chatbot, décor, visite) ne se casse jamais.
+  - photo : contenu rogné (overflow) rogné aussi → le texte des cartes replié jusqu'au survol ne fait pas
+    de particules ; l'opacité est ignorée → les cartes pas encore apparues (fondu) se cassent aussi.
+  - Tout casser sur la frise : 124 000 particules, 0,28 s ; Quitter remet tout. 228 tests (tout le site),
+    couverture 98,4 %, build 16,9 Ko (7 Ko gzip).
 
 ## Essayé / échoué
 - v1 en briques (8×4 cellules) : jugé moins joli que des particules directes → remplacé en v2.
@@ -108,4 +117,5 @@ Bouton « 🔨 Casser le musée » → mode démolition par-dessus la page :
 - Mémoire : grille = toute la page (Int32, 4 o/cellule de 2 px) : page 1920×10 000 px ≈ 19 Mo.
 - Changer la largeur de la fenêtre = quitter (la hauteur peut changer : barre d'adresse mobile).
 - « Tout casser » sur un écran rempli de blocs opaques : les particules en trop (écran plein) rentrent chez elles.
-- Test local : `bac-a-sable.html` (non commité, exclu via `.git/info/exclude`).
+- On teste sur le vrai site (`npm run dev`, bouton « 🔨 Casser le musée » dans la nav). La démo `bac-a-sable.html` n'est plus utilisée.
+- Reste visible après Tout casser : la ligne verticale de la frise (pseudo-élément de `.axe`, trop grand pour être cassé).

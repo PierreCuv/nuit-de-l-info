@@ -208,6 +208,21 @@ describe('casse-site : mode démolition', () => {
     quitter();
   });
 
+  it("ce qui flotte à l'écran (fixe ou collé : progression, chatbot…) ne se casse jamais", () => {
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({ left: 16, top: 16, right: 80, bottom: 32, width: 64, height: 16 });
+    vi.spyOn(document, 'createRange').mockReturnValue({ setStart() {}, setEnd() {}, getBoundingClientRect: () => ({ left: 16, top: 16, width: 30, height: 16 }) });
+    document.body.insertAdjacentHTML('beforeend', '<div id="fixe" style="position: fixed"><p>Bulle</p></div><nav id="colle" style="position: sticky">Visite</nav>');
+    bouton_('Tout casser').click();
+    expect(document.querySelector('main').style.visibility).toBe('hidden');
+    expect(document.getElementById('fixe').style.visibility).toBe('');
+    expect(document.getElementById('colle').style.visibility).toBe('');
+    // Le marteau non plus, même sur un enfant de l'élément fixe.
+    document.elementFromPoint = () => document.querySelector('#fixe p');
+    document.querySelector('.casse-site-toile').dispatchEvent(new MouseEvent('pointerdown', { clientX: 300, clientY: 300, bubbles: true }));
+    expect(document.querySelector('#fixe p').style.visibility).toBe('');
+    quitter();
+  });
+
   it('« Tout casser » sur un écran vide le dit', () => {
     bouton_('Tout casser').click(); // happy-dom : tout mesure 0 px, rien n'est à l'écran
     expect(barre().querySelector('[aria-live]').textContent).toBe('Plus rien à casser ici !');

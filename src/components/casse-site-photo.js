@@ -1,7 +1,8 @@
 /**
  * « Photo » d'un élément du DOM dans un canvas, sans librairie de capture :
  * fonds propres, bordure gauche, images, et chaque mot redessiné à sa vraie position (via Range).
- * Le rendu est approximatif (pas d'ombres ni de coins arrondis) mais très léger.
+ * Le rendu est approximatif (pas d'ombres ni de coins arrondis) mais très léger. L'opacité est ignorée :
+ * une carte pas encore apparue (fondu au défilement) se casse comme si elle était là.
  */
 
 /**
@@ -74,10 +75,19 @@ function dessinerElement(c, noeud) {
     }
     return;
   }
+  // Contenu rogné (overflow) : on rogne aussi la photo (ex. texte replié à hauteur 0 jusqu'au survol).
+  const rogne = style.overflowX !== 'visible' || style.overflowY !== 'visible';
+  if (rogne) {
+    c.save();
+    c.beginPath();
+    c.rect(r.left, r.top, r.width, r.height);
+    c.clip();
+  }
   for (const enfant of noeud.childNodes) {
     if (enfant.nodeType === Node.TEXT_NODE) dessinerTexte(c, enfant, style);
     else if (enfant instanceof HTMLElement) dessinerElement(c, enfant);
   }
+  if (rogne) c.restore();
 }
 
 function dessinerTexte(c, texte, style) {

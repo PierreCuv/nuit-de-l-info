@@ -1,0 +1,382 @@
+/* Chatbot détective (le Gardien) — Défi Deliwrapp « To IA or not to BE » */
+
+.detective-lanceur {
+  position: fixed;
+  right: 1.25rem;
+  bottom: 5.75rem;
+  z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  gap: .65rem;
+  padding: .75rem 1.2rem;
+  border: 2px solid var(--jaune);
+  border-radius: 999px;
+  background: linear-gradient(135deg, var(--bleu), var(--nuit));
+  color: var(--texte);
+  font: 700 .95rem/1.2 inherit;
+  cursor: pointer;
+  box-shadow: 0 8px 26px rgb(5 15 44 / .75), 0 0 18px rgb(255 212 0 / .35);
+  transition: transform .2s ease, box-shadow .2s ease, background .2s ease;
+}
+
+.detective-lanceur:hover {
+  transform: translateY(-2px);
+  background: var(--jaune);
+  color: var(--nuit);
+  box-shadow: 0 10px 30px rgb(255 212 0 / .45);
+}
+
+.detective-lanceur__icone {
+  width: 1.35rem;
+  height: 1.35rem;
+  flex: 0 0 auto;
+}
+
+.detective-modale {
+  width: min(42rem, calc(100vw - 1.5rem));
+  max-height: min(88vh, 46rem);
+  padding: 0;
+  border: 2px solid var(--bordure);
+  border-radius: var(--rayon);
+  background: linear-gradient(160deg, #0b2059, var(--nuit));
+  color: var(--texte);
+  box-shadow: 0 24px 60px rgb(0 0 0 / .75), 0 0 32px rgb(47 107 255 / .3);
+  overflow: hidden;
+}
+
+.detective-modale[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.detective-modale::backdrop {
+  background: rgb(3 9 28 / .78);
+  backdrop-filter: blur(4px);
+}
+
+.detective__entete {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid var(--bordure);
+  background: rgb(5 15 44 / .65);
+}
+
+.detective__identite {
+  min-width: 0;
+}
+
+.detective__surtitre {
+  margin: 0 0 .15rem;
+  color: var(--jaune);
+  font-size: .75rem;
+  font-weight: 700;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+.detective__titre {
+  margin: 0;
+  font-size: 1.2rem;
+  line-height: 1.25;
+}
+
+.detective__sous-titre {
+  margin: .2rem 0 0;
+  color: var(--texte-doux);
+  font-size: .88rem;
+}
+
+.detective__quitter {
+  flex: 0 0 auto;
+  padding: .45rem .9rem;
+  border: 1.5px solid var(--texte-doux);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--texte);
+  font: 700 .85rem/1.2 inherit;
+  cursor: pointer;
+}
+
+.detective__quitter:hover {
+  border-color: var(--jaune);
+  color: var(--jaune);
+}
+
+/* Barre d'état : tour */
+.detective__barre {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem 1.25rem;
+  padding: .65rem 1.25rem;
+  border-bottom: 1px solid rgb(47 107 255 / .22);
+  background: rgb(10 29 82 / .45);
+  font-size: .85rem;
+}
+
+.detective__progression {
+  display: inline-block;
+  padding: .2rem .75rem;
+  border-radius: 999px;
+  background: rgb(255 212 0 / .16);
+  border: 1px solid rgb(255 212 0 / .6);
+  color: var(--jaune);
+  font-weight: 700;
+}
+
+/* Fil de conversation */
+.detective__messages {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 1rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: .85rem;
+  min-height: 12rem;
+}
+
+.detective__bulle {
+  max-width: 88%;
+  padding: .75rem 1rem;
+  border-radius: 14px;
+  line-height: 1.45;
+  word-wrap: break-word;
+}
+
+.detective__bulle--gardien {
+  align-self: flex-start;
+  background: rgb(10 29 82 / .9);
+  border: 1px solid var(--bordure);
+}
+
+.detective__bulle--visiteur {
+  align-self: flex-end;
+  background: rgb(255 212 0 / .14);
+  border: 1px solid rgb(255 212 0 / .55);
+}
+
+.detective__auteur {
+  margin: 0 0 .25rem;
+  font-size: .75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  color: var(--jaune);
+}
+
+.detective__bulle--visiteur .detective__auteur {
+  color: var(--texte-doux);
+}
+
+.detective__texte {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+/* Verdict final */
+.detective__verdict {
+  margin: .25rem 0 0;
+  padding: 1rem 1.1rem;
+  border: 2px solid var(--jaune);
+  border-radius: 14px;
+  background: rgb(5 15 44 / .92);
+}
+
+.detective__verdict-entete {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  margin-bottom: .5rem;
+}
+
+.detective__verdict-badge {
+  margin: 0;
+  padding: .2rem .8rem;
+  border-radius: 999px;
+  background: var(--jaune);
+  color: var(--nuit);
+  font-size: .9rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+
+.detective__verdict-confiance {
+  margin: 0;
+  font-weight: 700;
+  color: var(--jaune);
+}
+
+.detective__verdict-resume {
+  margin: .4rem 0 .75rem;
+}
+
+.detective__verdict-sous-titre {
+  margin: .65rem 0 .3rem;
+  font-size: .85rem;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: var(--texte-doux);
+}
+
+.detective__verdict-indices {
+  margin: 0;
+  padding-left: 1.2rem;
+  color: var(--texte);
+}
+
+.detective__verdict-indices li + li {
+  margin-top: .25rem;
+}
+
+.detective__verdict-doute {
+  margin: 0;
+  color: var(--texte-doux);
+  font-style: italic;
+}
+
+.detective__verdict-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .75rem;
+  margin-top: 1rem;
+}
+
+/* Statut, erreurs et formulaire */
+.detective__pied {
+  padding: .85rem 1.25rem 1rem;
+  border-top: 1px solid var(--bordure);
+  background: rgb(5 15 44 / .8);
+}
+
+.detective__statut {
+  margin: 0 0 .4rem;
+  min-height: 1.2em;
+  font-size: .85rem;
+  color: var(--jaune);
+}
+
+.detective__erreur {
+  margin: 0 0 .5rem;
+  color: #ff9b9b;
+  font-size: .88rem;
+  font-weight: 600;
+}
+
+.detective__erreur:empty,
+.detective__statut:empty {
+  display: none;
+}
+
+.detective__formulaire {
+  display: flex;
+  flex-direction: column;
+  gap: .5rem;
+}
+
+.detective__label-ligne {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: .5rem;
+  font-size: .85rem;
+  color: var(--texte-doux);
+}
+
+.detective__champ-ligne {
+  display: flex;
+  gap: .6rem;
+  align-items: flex-end;
+}
+
+.detective__saisie {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 2.8rem;
+  max-height: 7.5rem;
+  padding: .6rem .8rem;
+  border: 1.5px solid var(--texte-doux); /* bord du champ : 10:1 (WCAG 1.4.11) */
+  border-radius: 10px;
+  background: rgb(10 29 82 / .7);
+  color: var(--texte);
+  font: inherit;
+  resize: vertical;
+}
+
+.detective__saisie::placeholder {
+  color: var(--texte-doux);
+  opacity: .8;
+}
+
+.detective__envoyer,
+.detective__recommencer {
+  padding: .65rem 1.15rem;
+  border: 2px solid var(--jaune);
+  border-radius: 10px;
+  background: var(--jaune);
+  color: var(--nuit);
+  font: 800 .9rem/1.2 inherit;
+  cursor: pointer;
+}
+
+.detective__conclure {
+  padding: .65rem 1.15rem;
+  border: 2px solid var(--jaune);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--jaune);
+  font: 800 .9rem/1.2 inherit;
+  cursor: pointer;
+}
+
+.detective__envoyer:disabled,
+.detective__conclure:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+
+.detective__astuce {
+  margin: 0;
+  font-size: .78rem;
+  color: var(--texte-doux);
+}
+
+@media (max-width: 600px) {
+  .detective-lanceur {
+    right: .75rem;
+    bottom: 5.5rem;
+    padding: .65rem .95rem;
+    font-size: .88rem;
+  }
+
+  .detective-modale {
+    width: calc(100vw - 1rem);
+    max-height: 92vh;
+  }
+
+  .detective__champ-ligne {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .detective-lanceur {
+    transition: none;
+  }
+  .detective-lanceur:hover {
+    transform: none;
+  }
+}
+
+/* Petit écran ou zoom 200 % : le bouton flottant se réduit à son icône pour ne pas masquer le contenu. */
+@media (max-width: 500px), (max-height: 500px) {
+  .detective-lanceur { bottom: 1rem; padding: .7rem; }
+  .detective-lanceur span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
