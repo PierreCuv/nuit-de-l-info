@@ -1,7 +1,7 @@
 # Les fiches de la frise
 
 Une fiche = un fichier JSON dans ce dossier, **une fiche par année de 2026 à 2046** (21 fiches).
-La frise de l'accueil (`index.html`) les lit toutes seule via `src/lib/fiches.js` : rien d'autre à modifier.
+La frise de l'accueil (`index.html`) les lit toute seule via `src/lib/fiches.js` : rien d'autre à modifier.
 Le casino utilise aussi le titre de chaque année (cartes souvenirs).
 
 ## Ce que la frise affiche
