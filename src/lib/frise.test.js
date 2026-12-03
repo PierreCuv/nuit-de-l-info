@@ -49,3 +49,28 @@ describe('progression', () => {
     expect(progression(haut, total, fenetre)).toBe(attendu);
   });
 });
+
+describe('indexCarteSuivante', () => {
+  it.each([
+    [5, 'ArrowRight', 6],
+    [5, 'ArrowLeft', 4],
+    [5, 'ArrowDown', 7],
+    [5, 'ArrowUp', 3],
+    [20, 'ArrowRight', 20],
+    [0, 'ArrowLeft', 0],
+    [19, 'ArrowDown', 20],
+    [20, 'ArrowDown', 20],
+    [1, 'ArrowUp', 0],
+    [-1, 'ArrowRight', 0],
+    [-1, 'ArrowDown', 0],
+    [-1, 'ArrowLeft', 20],
+    [-1, 'ArrowUp', 20],
+  ])('index=%i touche=%s -> %i', (index, touche, attendu) => {
+    expect(indexCarteSuivante(index, touche, 21)).toBe(attendu);
+  });
+
+  it('ignore les autres touches et les listes vides', () => {
+    expect(indexCarteSuivante(3, 'Enter', 21)).toBeNull();
+    expect(indexCarteSuivante(-1, 'ArrowRight', 0)).toBeNull();
+  });
+});

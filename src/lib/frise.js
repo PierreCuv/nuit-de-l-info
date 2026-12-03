@@ -54,3 +54,22 @@ export function progression(haut, total, fenetre) {
   if (course <= 0) return 1;
   return Math.min(1, Math.max(0, haut / course));
 }
+
+/** Décalage d'index (en années) pour chaque flèche du clavier. */
+const DECALAGES = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 2, ArrowUp: -2 };
+
+/**
+ * Carte à atteindre depuis `index` pour une touche fléchée.
+ * Les cartes alternent gauche/droite : ±1 traverse l'axe, ±2 reste du même côté.
+ * Droite/bas montent dans les années, gauche/haut redescendent. On s'arrête aux extrémités.
+ * @param {number} index index courant, ou -1 si aucune carte n'a le focus
+ * @param {string} touche valeur de KeyboardEvent.key
+ * @param {number} total nombre de cartes
+ * @returns {number|null} nouvel index, ou null si la touche n'est pas gérée / liste vide
+ */
+export function indexCarteSuivante(index, touche, total) {
+  const decalage = DECALAGES[touche];
+  if (decalage === undefined || total <= 0) return null;
+  if (index < 0) return decalage > 0 ? 0 : total - 1; // premier appui : on entre dans la frise
+  return Math.min(total - 1, Math.max(0, index + decalage));
+}
