@@ -48,10 +48,14 @@
 }
 .casino-bandeau p { margin: 0; }
 .etape--verrouillee .carte__contenu,
-.etape--verrouillee .carte__image { filter: blur(6px) grayscale(1); opacity: .45; user-select: none; }
+.etape--verrouillee .carte__image { opacity: .12; user-select: none; }
+.etape--verrouillee .carte::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: repeating-linear-gradient(-45deg, rgb(5 15 44 / .55) 0 6px, rgb(47 107 255 / .12) 6px 12px);
+}
 .etape--verrouillee .carte { position: relative; }
 .verrou {
-  position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 1rem;
+  position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; margin: 0; padding: 1rem;
   text-align: center; font-weight: 700; color: var(--jaune);
 }
 .verrou::before { content: '🔒 '; }
@@ -67,7 +71,7 @@
 :where(.casino, .modal) button { font: inherit; cursor: pointer; }
 
 /* ================= Jetons (SVG) ================= */
-.jeton { display: inline-block; vertical-align: middle; flex: none; filter: drop-shadow(0 2px 2px rgb(0 0 0 / .45)); }
+.jeton { display: inline-block; vertical-align: middle; flex: none; border-radius: 50%; box-shadow: 0 2px 3px rgb(0 0 0 / .45); }
 .jeton__fond { fill: var(--f); }
 .jeton__coeur { fill: var(--f2); }
 .jeton__bord, .jeton__filet { stroke: var(--b, #fff); }
@@ -89,10 +93,10 @@
   border-radius: var(--rayon);
   background: linear-gradient(160deg, var(--bleu), var(--nuit));
   color: var(--texte);
-  box-shadow: 0 0 60px rgb(255 212 0 / .3);
+  box-shadow: 0 0 24px rgb(255 212 0 / .25);
 }
 .modal { width: min(940px, calc(100vw - 1.5rem)); }
-.casino::backdrop, .modal::backdrop { background: rgb(2 6 20 / .82); backdrop-filter: blur(3px); }
+.casino::backdrop, .modal::backdrop { background: rgb(2 6 20 / .88); }
 .casino[open] { animation: zoom-entree .5s cubic-bezier(.2, .9, .3, 1.2); }
 .modal[open] { animation: modal-entree .3s ease-out; }
 @keyframes zoom-entree { from { transform: translateY(40vh) scale(.2); opacity: 0; } }
@@ -182,7 +186,7 @@
 /* ================= Roulette ================= */
 .roulette { display: grid; grid-template-columns: minmax(220px, 300px) 1fr; gap: 1.25rem; align-items: start; }
 .roulette__gauche { display: flex; flex-direction: column; align-items: center; gap: .75rem; }
-.roue-cadre { width: 100%; filter: drop-shadow(0 10px 20px rgb(0 0 0 / .6)); }
+.roue-cadre { width: 100%; border-radius: 50%; box-shadow: 0 10px 20px rgb(0 0 0 / .6); }
 .roue { display: block; width: 100%; height: auto; }
 .roue__plateau, .roue__bille { transform-box: view-box; transform-origin: 50% 50%; }
 .roue__plateau { transition: transform 4s cubic-bezier(.15, .65, .2, 1); }
@@ -300,7 +304,7 @@
 }
 .rouleau__bande { display: flex; flex-direction: column; }
 .rouleau__symbole { display: grid; place-items: center; height: 3.2rem; flex: none; font-size: 2.3rem; }
-.rouleau__bande--tourne { animation: rouleau-tourne .35s linear infinite; filter: blur(1.5px); }
+.rouleau__bande--tourne { animation: rouleau-tourne .35s linear infinite; opacity: .85; }
 @keyframes rouleau-tourne { to { transform: translateY(-50%); } }
 .rouleau__bande--arret { animation: rouleau-arret .35s cubic-bezier(.3, 1.6, .5, 1); }
 @keyframes rouleau-arret { from { transform: translateY(-1.2rem); } }
@@ -357,11 +361,11 @@
 .souvenir__titre { margin: 0; font-weight: 800; font-size: 8.5cqi; line-height: 1.15; }
 .souvenir__pied { display: flex; justify-content: space-between; margin-top: auto; font-size: 6.5cqi; font-weight: 700; opacity: .8; }
 .souvenir__holo {
-  position: absolute; inset: 0; pointer-events: none; mix-blend-mode: color-dodge; opacity: .7;
+  position: absolute; inset: 0; pointer-events: none; opacity: .55;
   background: linear-gradient(115deg, transparent 25%, rgb(255 255 255 / .7) 38%, rgb(255 0 200 / .35) 45%, rgb(0 255 255 / .35) 52%, transparent 65%);
   background-size: 300% 100%; animation: holo 3.5s linear infinite;
 }
-.souvenir--legendaire .souvenir__holo { opacity: 1; }
+.souvenir--legendaire .souvenir__holo { opacity: .8; }
 @keyframes holo { from { background-position: 100% 0; } to { background-position: -100% 0; } }
 .souvenir--dos {
   background:
@@ -382,8 +386,8 @@
 .boutique__prix { display: flex; align-items: center; gap: .25rem; font-weight: 800; font-size: 1.1rem; color: #ffe08a; }
 .paquet {
   position: relative; width: 11rem; height: 16rem; flex: none;
-  filter: drop-shadow(0 14px 18px rgb(0 0 0 / .55));
 }
+.paquet__haut, .paquet__corps { box-shadow: 0 14px 18px rgb(0 0 0 / .45); }
 .paquet__haut, .paquet__corps {
   position: absolute; left: 0; right: 0;
   background: linear-gradient(135deg, #7b4dff, #2f6bff 35%, #ff4dd8 70%, #ffd400);
@@ -404,8 +408,8 @@
 .paquet__logo { display: grid; place-items: center; width: 4.5rem; height: 4.5rem; border-radius: 50%; background: #050f2c; color: var(--jaune); font-size: 2.8rem; box-shadow: 0 0 0 4px var(--jaune); }
 .paquet__sous { font-size: .75rem; font-weight: 700; }
 .paquet__reflet {
-  position: absolute; inset: 0; pointer-events: none; border-radius: 6px; mix-blend-mode: overlay;
-  background: linear-gradient(110deg, transparent 35%, rgb(255 255 255 / .9) 50%, transparent 65%);
+  position: absolute; inset: 0; pointer-events: none; border-radius: 6px;
+  background: linear-gradient(110deg, transparent 35%, rgb(255 255 255 / .35) 50%, transparent 65%);
   background-size: 250% 100%; animation: reflet 2.8s ease-in-out infinite;
 }
 @keyframes reflet { from { background-position: 150% 0; } to { background-position: -50% 0; } }
@@ -437,7 +441,7 @@
 .boutique__fin { display: flex; flex-direction: column; align-items: center; gap: .6rem; text-align: center; max-width: 16rem; }
 
 /* Carte qui se retourne */
-.retourne { position: relative; perspective: 900px; --l: 8.5rem; }
+.retourne { position: relative; perspective: 900px; --l: 8.5rem; border-radius: .6rem; }
 .retourne .souvenir { --l: 8.5rem; }
 .retourne__interieur { position: relative; width: var(--l); aspect-ratio: 63 / 88; transform-style: preserve-3d; transition: transform .7s cubic-bezier(.3, 1.3, .5, 1); }
 .retourne__interieur > * { position: absolute; inset: 0; backface-visibility: hidden; }
@@ -445,8 +449,8 @@
 .retourne--face .retourne__interieur { transform: rotateY(180deg); }
 .retourne--rare.retourne--face { animation: lueur-rare 1s .5s; }
 .retourne--legendaire.retourne--face { animation: lueur-legendaire 1.4s .5s 2; }
-@keyframes lueur-rare { 50% { filter: drop-shadow(0 0 18px #8fb3ff); } }
-@keyframes lueur-legendaire { 50% { filter: drop-shadow(0 0 26px var(--jaune)) brightness(1.2); transform: scale(1.06); } }
+@keyframes lueur-rare { 50% { box-shadow: 0 0 22px 4px #8fb3ff; } }
+@keyframes lueur-legendaire { 50% { box-shadow: 0 0 30px 6px var(--jaune); transform: scale(1.06); } }
 .badge-nouvelle, .badge-doublon {
   position: absolute; top: -.5rem; right: -.5rem; z-index: 2;
   padding: .15rem .5rem; border-radius: 999px; font-size: .75rem; font-weight: 800;
@@ -473,7 +477,7 @@
 }
 .classeur__page--tourne { animation: page-tourne .4s ease-out; }
 @keyframes page-tourne { from { transform: perspective(900px) rotateY(-25deg); opacity: .3; } }
-.pochette { position: relative; aspect-ratio: 63 / 88; }
+.pochette { position: relative; aspect-ratio: 63 / 88; border-radius: .5rem; }
 .pochette .souvenir { --l: 100%; }
 .pochette__bouton { display: block; width: 100%; height: 100%; padding: 0; border: 0; border-radius: 8px; background: none; transition: transform .2s; }
 .pochette__bouton:hover, .pochette__bouton:focus-visible { transform: translateY(-4px) rotate(-1deg); }

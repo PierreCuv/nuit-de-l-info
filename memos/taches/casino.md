@@ -29,6 +29,13 @@ Fini = tout jouable au clavier, tests verts, build OK.
   retourner 5 cartes, holo) ; classeur = pages de 9 pochettes. 2 monnaies : jetons (miser) et
   jetons dorés (gagnés en gagnant, 2 = 1 booster de 5 cartes, ≥1 nouvelle garantie).
   84 tests, couverture 98 %, build : table 31 Ko (12 Ko gzip), chargée au 1er duel. Zéro image.
+- 22:51 — mesure Red Bull (build + `vite preview`, Chrome headless, parcours complet : frise entière,
+  roulette, blackjack, machine, booster, classeur) : **onglet (renderer) 56 Mo privés / 109 Mo working set**,
+  tas JS 0,9 Mo, pas de fuite (200 ouvertures/fermetures de jeux : DOM et écouteurs stables).
+  Processus GPU (SwiftShader en headless, donc gonflé) : 353 → 305 Mo après optimisation.
+  Techniques : table chargée à la demande (`import()`), aucune image (SVG/CSS), modales retirées du DOM
+  et abonnements détachés à la fermeture, pas de `filter`/`backdrop-filter`/`mix-blend-mode`
+  (box-shadow et opacité à la place), animations transform/opacity coupées si mouvement réduit.
 
 ## Essayé / échoué
 - Unités `cqi` sur l'élément conteneur lui-même : elles visent l'ancêtre → cartes cassées. Corrigé
