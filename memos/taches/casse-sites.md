@@ -54,6 +54,8 @@ Bouton « 🔨 Casser le musée » → mode démolition par-dessus la page :
   « Tout casser » : particules au ralenti = rendu trop lourd (1 clearRect/drawImage par particule).
   Masques passés à 1 octet par cellule, image recomposée une fois par image (destination-in) ;
   couleur stockée sur le grain. 47 tests, couverture 97 %, build 11,9 Ko.
+- 20:50 — bug : traits et contours restés à l'écran après « Tout casser » = pixels trop pâles pour
+  faire une particule (bords anticrénelés). Le masque ne garde que les cellules qui ont une particule.
 
 ## Essayé / échoué
 - v1 en briques (8×4 cellules) : jugé moins joli que des particules directes → remplacé en v2.

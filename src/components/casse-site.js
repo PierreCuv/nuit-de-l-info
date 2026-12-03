@@ -113,7 +113,9 @@ export function activerCasseSite({ retourFocus } = {}) {
     alpha.height = rect.h;
     const ctxAlpha = alpha.getContext('2d');
     const trous = ctxAlpha.createImageData(rect.l, rect.h);
-    for (let i = 0; i < rect.l * rect.h; i++) trous.data[i * 4 + 3] = 255;
+    // Seules les cellules qui ont une particule restent visibles : les pixels trop pâles pour en faire
+    // une (bords anticrénelés, contours des lettres) disparaissent avec l'élément au lieu de traîner.
+    for (let i = 0; i < rect.l * rect.h; i++) trous.data[i * 4 + 3] = couleurs[i] === 0 ? 0 : 255;
     const masque = el('canvas'); // image affichée = source découpée par le masque
     masque.width = source.width;
     masque.height = source.height;
