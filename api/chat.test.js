@@ -1,282 +1,121 @@
-import { describe, it, expect, vi } from 'vitest';
-import {
-  chargerPromptDetective,
-  validerHistorique,
-  extraireJsonReponse,
-  construireConsigneTour,
-  creerGestionnaireChat,
-} from './chat.js';
-import { analyserReponses } from '../src/lib/detective.js';
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import handler, { traiterChat, appelerLLM } from './chat.js';
+import { TOURS_MAX, TOURS_MIN } from '../src/lib/detective.js';
 
-function creerReponseHttp() {
-  const entetes = {};
-  let corps = '';
-  return {
-    statusCode: 200,
-    entetes,
-    setHeader(nom, valeur) {
-      entetes[nom.toLowerCase()] = valeur;
-    },
-    end(texte) {
-      corps = texte;
-    },
-    json() {
-      return JSON.parse(corps);
-    },
-  };
-}
-
-function creerHistorique(nbReponsesVisiteur) {
-  const liste = [{ role: 'assistant', contenu: 'Bonjour visiteur.' }];
-  for (let i = 1; i <= nbReponsesVisiteur; i++) {
-    liste.push({ role: 'user', contenu: `Ma réponse numéro ${i} un peu improvisée.` });
-    if (i < nbReponsesVisiteur) {
-      liste.push({ role: 'assistant', contenu: `Question suivante ${i + 1} ?` });
-    }
+function partie(n) {
+  const h = [];
+  for (let i = 0; i < n; i++) {
+    h.push({ role: 'gardien', texte: `q${i}` }, { role: 'visiteur', texte: `r${i}` });
   }
-  return liste;
+  h.push({ role: 'gardien', texte: 'q' });
+  return h;
 }
 
-describe('helpers api/chat.js', () => {
-  it('charge le prompt système versionné detective.md', () => {
-    const prompt = chargerPromptDetective();
-    expect(prompt).toContain('Sentinelle');
-    expect(prompt).toContain('pretPourVerdict');
-    // Second appel utilise le cache
-    expect(chargerPromptDetective()).toBe(prompt);
+const fauxLLM = (reponse) => vi.fn(async () => reponse);
+
+describe('traiterChat (LLM simulé)', () => {
+  it('ouvre la partie avec une première question', async () => {
+    const llm = fauxLLM('Bonsoir. Quel temps faisait-il en 2026 ?');
+    const { status, corps } = await traiterChat({}, { llm, prompt: 'P' });
+    expect(status).toBe(200);
+    expect(corps).toMatchObject({ type: 'question', tour: 0, fini: false, peutConclure: false, toursMax: TOURS_MAX });
+    expect(llm.mock.calls[0][1]).toEqual({ maxTokens: 250 });
   });
 
-  it('valide l’historique entrant et rejette les entrées invalides', () => {
-    expect(validerHistorique(null).ok).toBe(false);
-    expect(validerHistorique([]).ok).toBe(false);
-    expect(validerHistorique(Array.from({ length: 21 }, () => ({ role: 'user', contenu: 'a' }))).ok).toBe(false);
-    expect(validerHistorique([null]).ok).toBe(false);
-    expect(validerHistorique([{ role: 'system', contenu: 'hack' }]).ok).toBe(false);
-    expect(validerHistorique([{ role: 'user', contenu: '   ' }]).ok).toBe(false);
-    expect(validerHistorique([{ role: 'assistant', contenu: 'Salut' }]).ok).toBe(false);
-
-    const tropDeTours = Array.from({ length: 9 }, (_, i) => ({ role: 'user', contenu: `Rep ${i}` }));
-    expect(validerHistorique(tropDeTours).ok).toBe(false);
-
-    const valide = validerHistorique([{ role: 'user', contenu: '  Salut détective ! ' }]);
-    expect(valide.ok).toBe(true);
-    expect(valide.reponses).toEqual(['Salut détective !']);
+  it('enchaîne les questions et autorise la conclusion dès le minimum', async () => {
+    const llm = fauxLLM('Hmm, suspect.');
+    const { corps } = await traiterChat({ historique: partie(TOURS_MIN - 1), message: 'oui' }, { llm, prompt: 'P' });
+    expect(corps).toMatchObject({ type: 'question', tour: TOURS_MIN, peutConclure: true, texte: 'Hmm, suspect.' });
   });
 
-  it('extrait un objet JSON même entouré de balises markdown', () => {
-    expect(extraireJsonReponse(null)).toBeNull();
-    expect(extraireJsonReponse('pas de json')).toBeNull();
-    expect(extraireJsonReponse('{invalide}')).toBeNull();
-    expect(extraireJsonReponse('[1, 2]')).toBeNull();
-    expect(extraireJsonReponse('```json\n{"message":"Ok","soupcon":40}\n```')).toEqual({
-      message: 'Ok',
-      soupcon: 40,
-    });
+  it('rend le verdict au dernier tour, sans demander au LLM', async () => {
+    const llm = fauxLLM('{"verdict":"humain","confiance":70,"indices":["a","b"],"texte":"Humain !"}');
+    const { status, corps } = await traiterChat({ historique: partie(TOURS_MAX - 1), message: 'fin' }, { llm, prompt: 'P' });
+    expect(status).toBe(200);
+    expect(corps).toMatchObject({ type: 'verdict', fini: true, verdict: 'humain', confiance: 70, indices: ['a', 'b'], tour: TOURS_MAX });
+    expect(llm.mock.calls[0][1]).toEqual({ maxTokens: 600 });
   });
 
-  it('construit les consignes adaptées à chaque phase (avant 5, 5..7, 8)', () => {
-    const analyse = analyserReponses(['Test']);
-    expect(construireConsigneTour(2, analyse)).toContain('INTERDICTION de conclure');
-    expect(construireConsigneTour(6, analyse)).toContain('PEUX rendre ton verdict');
-    expect(construireConsigneTour(8, analyse)).toContain('DERNIER TOUR');
+  it('renvoie 400 sur une entrée invalide, sans appeler le LLM', async () => {
+    const llm = fauxLLM('x');
+    expect((await traiterChat({ message: 7 }, { llm, prompt: 'P' })).status).toBe(400);
+    expect((await traiterChat({ historique: partie(2) }, { llm, prompt: 'P' })).status).toBe(400);
+    expect(llm).not.toHaveBeenCalled();
+  });
+
+  it('renvoie une erreur aimable si le LLM échoue', async () => {
+    const enPanne = vi.fn(async () => { throw new Error('boom'); });
+    const r = await traiterChat({}, { llm: enPanne, prompt: 'P' });
+    expect(r.status).toBe(502);
+    expect(r.corps.erreur).toMatch(/musée/);
+    const nonConfigure = vi.fn(async () => { throw Object.assign(new Error('x'), { status: 503 }); });
+    expect((await traiterChat({}, { llm: nonConfigure, prompt: 'P' })).status).toBe(503);
+  });
+
+  it('utilise le prompt versionné par défaut', async () => {
+    const llm = fauxLLM('Bonsoir');
+    await traiterChat({}, { llm });
+    expect(llm.mock.calls[0][0][0].content).toMatch(/Gardien du Musée/);
   });
 });
 
-describe('gestionnaire HTTP /api/chat', () => {
-  it('rejette les méthodes autres que POST et les corps/modes invalides', async () => {
-    const handler = creerGestionnaireChat({ env: {} });
+describe('appelerLLM', () => {
+  const env = { LLM_API_URL: 'https://llm.test/v1/chat/completions', LLM_API_KEY: 'k', LLM_MODEL: 'm' };
+  afterEach(() => vi.unstubAllGlobals());
 
-    const resGet = creerReponseHttp();
-    await handler({ method: 'GET' }, resGet);
-    expect(resGet.statusCode).toBe(405);
-    expect(resGet.entetes.allow).toBe('POST');
-
-    const resMauvaisJson = creerReponseHttp();
-    await handler({ method: 'POST', body: '{cassé' }, resMauvaisJson);
-    expect(resMauvaisJson.statusCode).toBe(400);
-
-    const resMode = creerReponseHttp();
-    await handler({ method: 'POST', body: JSON.stringify({ mode: 'inconnu', messages: [] }) }, resMode);
-    expect(resMode.statusCode).toBe(400);
-
-    const resMsg = creerReponseHttp();
-    await handler({ method: 'POST', body: { messages: [] } }, resMsg);
-    expect(resMsg.statusCode).toBe(400);
+  it('refuse sans configuration (503)', async () => {
+    await expect(appelerLLM([], { maxTokens: 10 }, {})).rejects.toMatchObject({ status: 503 });
   });
 
-  it('bascule en simulation locale quand LLM_API_KEY est absente', async () => {
-    const handler = creerGestionnaireChat({ env: {} });
-    const res = creerReponseHttp();
-    await handler({ method: 'POST', body: { messages: creerHistorique(1) } }, res);
-
-    expect(res.statusCode).toBe(200);
-    expect(res.entetes['cache-control']).toBe('no-store');
-    const data = res.json();
-    expect(data.source).toBe('simulation');
-    expect(data.termine).toBe(false);
-    expect(data.message.length).toBeGreaterThan(10);
+  it('envoie la requête et lit le texte', async () => {
+    const fetch = vi.fn(async () => ({ ok: true, json: async () => ({ choices: [{ message: { content: ' Salut ' } }] }) }));
+    vi.stubGlobal('fetch', fetch);
+    expect(await appelerLLM([{ role: 'user', content: 'x' }], { maxTokens: 10 }, env)).toBe('Salut');
+    const [url, options] = fetch.mock.calls[0];
+    expect(url).toBe(env.LLM_API_URL);
+    expect(options.headers.Authorization).toBe('Bearer k');
+    expect(JSON.parse(options.body)).toEqual({ model: 'm', messages: [{ role: 'user', content: 'x' }], max_tokens: 10 });
   });
 
-  it('appelle le LLM via fetch et empêche un verdict prématuré avant 5 tours', async () => {
-    const fetchMock = vi.fn().mockResolvedValue({
-      ok: true,
-      json: async () => ({
-        choices: [
-          {
-            message: {
-              content: JSON.stringify({
-                message: 'Tiens donc, un amateur de café ?',
-                soupcon: 68,
-                pretPourVerdict: true,
-                verdict: { decision: 'IA', confiance: 90, resume: 'Trop tôt', indices: ['x'], doute: 'y' },
-              }),
-            },
-          },
-        ],
-      }),
-    });
+  it('échoue sur une erreur HTTP ou une réponse vide', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 429 })));
+    await expect(appelerLLM([], { maxTokens: 10 }, env)).rejects.toThrow(/429/);
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({ choices: [] }) })));
+    await expect(appelerLLM([], { maxTokens: 10 }, env)).rejects.toThrow(/vide/);
+  });
+});
 
-    const handler = creerGestionnaireChat({
-      fetchImpl: fetchMock,
-      env: {
-        LLM_API_KEY: 'cle-test-factice',
-        LLM_API_URL: 'https://exemple.test/v1/chat/completions',
-        LLM_MODEL: 'modele-test',
-      },
-      promptSysteme: 'Prompt test',
-    });
+describe('handler', () => {
+  function fausseRes() {
+    const res = { headers: {} };
+    res.setHeader = (k, v) => { res.headers[k] = v; };
+    res.status = (s) => { res.code = s; return res; };
+    res.json = (j) => { res.corps = j; return res; };
+    return res;
+  }
 
-    const res = creerReponseHttp();
-    await handler({ method: 'POST', body: { messages: creerHistorique(2) } }, res);
-
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    const [url, options] = fetchMock.mock.calls[0];
-    expect(url).toBe('https://exemple.test/v1/chat/completions');
-    expect(options.headers.Authorization).toBe('Bearer cle-test-factice');
-    const corpsEnvoye = JSON.parse(options.body);
-    expect(corpsEnvoye.model).toBe('modele-test');
-    // Un seul message system puis premier message user (compatibilité Gemini / Mistral / Groq / OpenAI)
-    expect(corpsEnvoye.messages[0].role).toBe('system');
-    expect(corpsEnvoye.messages[0].content).toContain('Bonjour visiteur.');
-    expect(corpsEnvoye.messages[1].role).toBe('user');
-
-    const data = res.json();
-    expect(res.statusCode).toBe(200);
-    expect(data.source).toBe('llm');
-    expect(data.termine).toBe(false);
-    expect(data.verdict).toBeNull();
-    expect(data.soupcon).toBe(68);
+  it('refuse les méthodes autres que POST', async () => {
+    const res = fausseRes();
+    await handler({ method: 'GET' }, res);
+    expect(res.code).toBe(405);
+    expect(res.headers.Allow).toBe('POST');
   });
 
-  it('force le verdict à la 8e réponse même si le LLM oublie pretPourVerdict', async () => {
-    const fetchMock = vi.fn().mockResolvedValue({
-      ok: true,
-      json: async () => ({
-        choices: [
-          {
-            message: {
-              content: JSON.stringify({
-                message: 'Voici ma conclusion finale !',
-                soupcon: 77,
-                pretPourVerdict: false,
-                verdict: {
-                  decision: 'IA',
-                  confiance: 81,
-                  resume: 'Trop lisse pour être humain.',
-                  indices: ['Style très régulier', 'Aucune hésitation'],
-                  doute: 'Peut-être juste très appliqué.',
-                },
-              }),
-            },
-          },
-        ],
-      }),
-    });
-
-    const handler = creerGestionnaireChat({
-      fetchImpl: fetchMock,
-      env: { LLM_API_KEY: 'cle-test-factice' },
-      promptSysteme: 'Prompt test',
-    });
-
-    const res = creerReponseHttp();
-    await handler({ method: 'POST', body: { messages: creerHistorique(8) } }, res);
-
-    const data = res.json();
-    expect(data.source).toBe('llm');
-    expect(data.termine).toBe(true);
-    expect(data.verdict.decision).toBe('IA');
-    expect(data.verdict.confiance).toBe(81);
-    expect(data.verdict.indices).toHaveLength(2);
+  it('valide un corps texte avant d’appeler le LLM', async () => {
+    const res = fausseRes();
+    await handler({ method: 'POST', body: 'pas du json' }, res);
+    expect(res.code).toBe(400);
+    const res2 = fausseRes();
+    await handler({ method: 'POST', body: '{"message":5}' }, res2);
+    expect(res2.code).toBe(400);
   });
 
-  it('bascule sur le moteur local en secours si le LLM renvoie une erreur HTTP ou un JSON cassé', async () => {
-    const fetchErreur = vi.fn().mockResolvedValue({ ok: false, status: 503 });
-    const handlerErreur = creerGestionnaireChat({
-      fetchImpl: fetchErreur,
-      env: { LLM_API_KEY: 'cle-test-factice' },
-      promptSysteme: 'Prompt test',
-    });
-
-    const res1 = creerReponseHttp();
-    await handlerErreur({ method: 'POST', body: { messages: creerHistorique(3) } }, res1);
-    expect(res1.statusCode).toBe(200);
-    expect(res1.json().source).toBe('simulation');
-
-    const fetchCasse = vi.fn().mockResolvedValue({
-      ok: true,
-      json: async () => ({ choices: [{ message: { content: 'pas du tout du json' } }] }),
-    });
-    const handlerCasse = creerGestionnaireChat({
-      fetchImpl: fetchCasse,
-      env: { LLM_API_KEY: 'cle-test-factice' },
-      promptSysteme: 'Prompt test',
-    });
-
-    const res2 = creerReponseHttp();
-    await handlerCasse({ method: 'POST', body: { messages: creerHistorique(3) } }, res2);
-    expect(res2.statusCode).toBe(200);
-    expect(res2.json().source).toBe('simulation');
-  });
-
-  it('essaie le modèle suivant dans LLM_MODEL si le premier renvoie 503', async () => {
-    const fetchFallback = vi
-      .fn()
-      .mockResolvedValueOnce({ ok: false, status: 503, text: async () => 'high demand' })
-      .mockResolvedValueOnce({
-        ok: true,
-        json: async () => ({
-          choices: [
-            {
-              message: {
-                content: JSON.stringify({
-                  message: 'Pris le relais sur le modèle de secours !',
-                  soupcon: 55,
-                  pretPourVerdict: false,
-                  verdict: null,
-                }),
-              },
-            },
-          ],
-        }),
-      });
-
-    const handler = creerGestionnaireChat({
-      fetchImpl: fetchFallback,
-      env: {
-        LLM_API_KEY: 'cle-test-factice',
-        LLM_MODEL: 'modele-sature, modele-secours',
-      },
-      promptSysteme: 'Prompt test',
-    });
-
-    const res = creerReponseHttp();
-    await handler({ method: 'POST', body: { messages: creerHistorique(1) } }, res);
-
-    expect(fetchFallback).toHaveBeenCalledTimes(2);
-    expect(JSON.parse(fetchFallback.mock.calls[0][1].body).model).toBe('modele-sature');
-    expect(JSON.parse(fetchFallback.mock.calls[1][1].body).model).toBe('modele-secours');
-    expect(res.json().source).toBe('llm');
-    expect(res.json().message).toContain('secours');
+  it('renvoie 503 si le LLM n’est pas configuré', async () => {
+    const res = fausseRes();
+    const sauvegarde = process.env.LLM_API_KEY;
+    delete process.env.LLM_API_KEY;
+    await handler({ method: 'POST', body: {} }, res);
+    if (sauvegarde !== undefined) process.env.LLM_API_KEY = sauvegarde;
+    expect(res.code).toBe(503);
   });
 });

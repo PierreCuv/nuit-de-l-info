@@ -1,277 +1,151 @@
 import { describe, it, expect } from 'vitest';
 import {
-  MIN_TOURS,
-  MAX_TOURS,
-  MAX_LONGUEUR_MESSAGE,
-  MESSAGE_ACCUEIL,
-  bornerEntier,
-  validerMessage,
-  peutConclure,
-  doitConclure,
-  libelleProgression,
-  libelleSoupcon,
-  libelleVerdict,
-  creerPartie,
-  ajouterReponseVisiteur,
-  quitterPartie,
-  analyserReponses,
-  extraireMotMarquant,
-  construireVerdictLocal,
-  normaliserVerdict,
-  appliquerReponseServeur,
-  genererReponseLocale,
+  validerRequete, compterTours, etapeSuivante, construireMessages, lireVerdict,
+  TOURS_MIN, TOURS_MAX, MESSAGE_MAX, HISTORIQUE_MAX,
 } from './detective.js';
 
-describe('constantes et helpers', () => {
-  it('impose une partie entre 5 et 8 réponses', () => {
-    expect(MIN_TOURS).toBe(5);
-    expect(MAX_TOURS).toBe(8);
-    expect(peutConclure(4)).toBe(false);
-    expect(peutConclure(5)).toBe(true);
-    expect(doitConclure(7)).toBe(false);
-    expect(doitConclure(8)).toBe(true);
+// Historique avec n réponses du visiteur (et la question du gardien avant chacune).
+function partie(n) {
+  const h = [];
+  for (let i = 0; i < n; i++) {
+    h.push({ role: 'gardien', texte: `question ${i}` }, { role: 'visiteur', texte: `réponse ${i}` });
+  }
+  h.push({ role: 'gardien', texte: 'question suivante' });
+  return h;
+}
+
+describe('validerRequete', () => {
+  it('refuse un corps absent ou qui n’est pas un objet', () => {
+    expect(validerRequete(null).erreur).toBeTruthy();
+    expect(validerRequete('salut').erreur).toBeTruthy();
+    expect(validerRequete([]).erreur).toBeTruthy();
   });
 
-  it('borne correctement les entiers', () => {
-    expect(bornerEntier(-10, 0, 100)).toBe(0);
-    expect(bornerEntier(150, 0, 100)).toBe(100);
-    expect(bornerEntier(42.6, 0, 100)).toBe(43);
-    expect(bornerEntier(Number.NaN, 5, 95)).toBe(5);
+  it('accepte un corps vide (ouverture)', () => {
+    expect(validerRequete({})).toEqual({ historique: [], message: '', finir: false });
   });
 
-  it('valide les messages visiteurs', () => {
-    expect(validerMessage(123).valide).toBe(false);
-    expect(validerMessage('   ').valide).toBe(false);
-    expect(validerMessage('a'.repeat(MAX_LONGUEUR_MESSAGE + 1)).valide).toBe(false);
-    expect(validerMessage('  Bonjour !  ')).toEqual({ valide: true, texte: 'Bonjour !' });
+  it('nettoie le message et lit finir', () => {
+    const r = validerRequete({ historique: partie(1), message: '  bonjour  ', finir: true });
+    expect(r.message).toBe('bonjour');
+    expect(r.finir).toBe(true);
   });
 
-  it('produit les libellés accessibles', () => {
-    expect(libelleProgression(0)).toContain('5 à 8');
-    expect(libelleProgression(3)).toBe('Réponse 3 / 8');
-    expect(libelleProgression(12)).toBe('Réponse 8 / 8');
-
-    expect(libelleSoupcon(20)).toBe('Piste plutôt humaine');
-    expect(libelleSoupcon(50)).toBe('Doute sérieux');
-    expect(libelleSoupcon(80)).toBe('Forte suspicion IA');
-
-    expect(libelleVerdict('HUMAIN')).toBe('Humain confirmé');
-    expect(libelleVerdict('IA')).toBe('IA démasquée');
-    expect(libelleVerdict('INCERTAIN')).toBe('Verdict incertain');
+  it('refuse un historique mal formé ou trop long', () => {
+    expect(validerRequete({ historique: 'x' }).erreur).toBeTruthy();
+    expect(validerRequete({ historique: [{ role: 'admin', texte: 'x' }] }).erreur).toBeTruthy();
+    expect(validerRequete({ historique: [{ role: 'visiteur', texte: 3 }] }).erreur).toBeTruthy();
+    expect(validerRequete({ historique: [null] }).erreur).toBeTruthy();
+    expect(validerRequete({ historique: [{ role: 'toString', texte: 'x' }] }).erreur).toBeTruthy();
+    expect(validerRequete({ historique: [{ role: '__proto__', texte: 'x' }] }).erreur).toBeTruthy();
+    expect(validerRequete({ historique: [{ role: 'visiteur', texte: 'a'.repeat(1001) }] }).erreur).toBeTruthy();
+    const long = Array.from({ length: HISTORIQUE_MAX + 1 }, () => ({ role: 'gardien', texte: 'q' }));
+    expect(validerRequete({ historique: long }).erreur).toBeTruthy();
   });
 
-  it('extrait un mot marquant même sur un texte court', () => {
-    expect(extraireMotMarquant('Un café renversé sur mon clavier')).toBe('renversé');
-    expect(extraireMotMarquant('oui non')).toBe('oui non');
-  });
-});
-
-describe('machine à états de la partie', () => {
-  it('démarre avec le message d’accueil et un tour à 0', () => {
-    const partie = creerPartie();
-    expect(partie.statut).toBe('en-cours');
-    expect(partie.tour).toBe(0);
-    expect(partie.messages).toEqual([{ role: 'assistant', contenu: MESSAGE_ACCUEIL }]);
+  it('refuse un message qui n’est pas du texte ou trop long', () => {
+    expect(validerRequete({ message: 42 }).erreur).toBeTruthy();
+    expect(validerRequete({ message: 'a'.repeat(MESSAGE_MAX + 1) }).erreur).toBeTruthy();
   });
 
-  it('ajoute une réponse valide et refuse les états invalides', () => {
-    let partie = creerPartie();
-    expect(ajouterReponseVisiteur(partie, '   ').ok).toBe(false);
-
-    const ajout = ajouterReponseVisiteur(partie, 'J’ai oublié mes clés !');
-    expect(ajout.ok).toBe(true);
-    partie = ajout.partie;
-    expect(partie.tour).toBe(1);
-    expect(partie.messages.at(-1)).toEqual({ role: 'user', contenu: 'J’ai oublié mes clés !' });
-
-    const quittee = quitterPartie(partie);
-    expect(quittee.statut).toBe('quitte');
-    expect(ajouterReponseVisiteur(quittee, 'Encore').ok).toBe(false);
-
-    const pleine = { ...partie, tour: MAX_TOURS };
-    expect(ajouterReponseVisiteur(pleine, 'Trop tard').ok).toBe(false);
-  });
-
-  it('refuse un verdict avant 5 réponses même si le serveur le propose', () => {
-    let partie = creerPartie();
-    partie = ajouterReponseVisiteur(partie, 'Salut').partie;
-    const apres = appliquerReponseServeur(partie, {
-      message: 'Je conclus déjà !',
-      soupcon: 90,
-      termine: true,
-      verdict: { decision: 'IA', confiance: 99, resume: 'Trop tôt', indices: ['x'], doute: 'y' },
-      source: 'llm',
-    });
-    expect(apres.statut).toBe('en-cours');
-    expect(apres.verdict).toBeNull();
-    expect(apres.soupcon).toBe(90);
-    expect(apres.source).toBe('llm');
-  });
-
-  it('accepte un verdict dès la 5e réponse si le serveur conclut', () => {
-    let partie = creerPartie();
-    for (let i = 0; i < MIN_TOURS; i++) {
-      partie = ajouterReponseVisiteur(partie, `Réponse numéro ${i + 1}`).partie;
-    }
-    const apres = appliquerReponseServeur(partie, {
-      message: 'Affaire classée.',
-      soupcon: 82,
-      termine: true,
-      verdict: {
-        decision: 'IA',
-        confiance: 84,
-        resume: 'Très calibré.',
-        indices: ['Structure trop régulière'],
-        doute: 'Peut-être juste perfectionniste.',
-      },
-      source: 'llm',
-    });
-    expect(apres.statut).toBe('termine');
-    expect(apres.verdict.decision).toBe('IA');
-    expect(apres.verdict.confiance).toBe(84);
-  });
-
-  it('force un verdict automatique à la 8e réponse même si le serveur omet de conclure', () => {
-    let partie = creerPartie();
-    for (let i = 0; i < MAX_TOURS; i++) {
-      partie = ajouterReponseVisiteur(partie, `Réponse ${i + 1}`).partie;
-    }
-    const apres = appliquerReponseServeur(partie, {
-      message: '',
-      soupcon: Number.NaN,
-      termine: false,
-    });
-    expect(apres.statut).toBe('termine');
-    expect(apres.verdict).not.toBeNull();
-    expect(apres.verdict.indices.length).toBeGreaterThan(0);
-    expect(apres.verdict.doute.length).toBeGreaterThan(0);
-    expect(apres.messages.at(-1).contenu).toContain('souffle');
+  it('refuse de continuer une partie déjà terminée', () => {
+    const h = partie(TOURS_MAX).slice(0, -1);
+    expect(validerRequete({ historique: h, message: 'encore' }).erreur).toMatch(/terminée/);
   });
 });
 
-describe('analyse stylistique et simulation locale', () => {
-  it('détecte des signaux typiques d’IA et produit un verdict IA', () => {
-    const reponsesIA = [
-      "En tant qu'entité curieuse, d'une part j'apprécie le musée, d'autre part il est important de noter que la perspective est fascinante. " +
-        "Cependant, je reste nuancé et structuré dans chaque observation que je formule devant un gardien attentif.",
-      "Tout à fait, en conclusion voici deux points :\n- Premièrement la rigueur.\n- Deuxièmement la logique — absolument indispensable.",
-      "Tout à fait, en conclusion voici deux points :\n- Premièrement la rigueur.\n- Deuxièmement la logique — absolument indispensable.",
-    ];
-    const analyse = analyserReponses(reponsesIA);
-    expect(analyse.scoreIA).toBeGreaterThanOrEqual(65);
-    expect(analyse.indicesIA.length).toBeGreaterThanOrEqual(3);
+describe('compterTours', () => {
+  it('compte les réponses du visiteur', () => {
+    expect(compterTours([])).toBe(0);
+    expect(compterTours(partie(3))).toBe(3);
+  });
+});
 
-    const verdict = construireVerdictLocal(reponsesIA);
-    expect(verdict.decision).toBe('IA');
-    expect(verdict.confiance).toBeGreaterThanOrEqual(60);
-    expect(verdict.doute).toContain("marge d'erreur");
+describe('etapeSuivante', () => {
+  it('ouvre la partie sans historique ni message', () => {
+    expect(etapeSuivante({ historique: [], message: '', finir: false })).toEqual({ etape: 'ouverture', tours: 0 });
   });
 
-  it('détecte des signaux humains spontanés et produit un verdict HUMAIN', () => {
-    const reponsesHumain = [
-      'bah franchement j’ai renversé mon café ce matin...',
-      'ouais grave mdr, une chaussette humide c’est l’enfer !!',
-      'bof perso je laisse toujours ma tasse traîner',
-    ];
-    const analyse = analyserReponses(reponsesHumain);
-    expect(analyse.scoreIA).toBeLessThanOrEqual(35);
-    expect(analyse.indicesHumain.length).toBeGreaterThanOrEqual(2);
-
-    const verdict = construireVerdictLocal(reponsesHumain);
-    expect(verdict.decision).toBe('HUMAIN');
-    expect(verdict.doute).toContain('IA');
+  it('pose une question tant qu’on est sous le minimum', () => {
+    expect(etapeSuivante({ historique: partie(0), message: 'oui', finir: true }))
+      .toEqual({ etape: 'question', tours: 1 });
   });
 
-  it('détecte aussi une IA qui imite un humain avec une prose trop propre et une typographie soignée', () => {
-    const iaRoleplay = [
-      'Évidemment, ce matin j’ai lancé la cafetière sans mettre de tasse dessous, un grand classique du lundi.',
-      'Franchement, mes vieilles baskets sentent le vécu organique après la pluie et ça ne trompe personne.',
-      'Mon vieux chargeur tordu ne marche plus que sous un angle précis de quarante-deux degrés, quelle galère.',
-    ];
-    const analyse = analyserReponses(iaRoleplay);
-    expect(analyse.indicesIA.some((i) => i.includes('Typographie'))).toBe(true);
-    expect(analyse.indicesIA.some((i) => i.includes('irréprochables'))).toBe(true);
-    expect(analyse.scoreIA).toBeGreaterThanOrEqual(62);
+  it('accepte le verdict demandé à partir du minimum de tours', () => {
+    expect(etapeSuivante({ historique: partie(TOURS_MIN - 1), message: 'oui', finir: true }).etape).toBe('verdict');
+    expect(etapeSuivante({ historique: partie(TOURS_MIN), message: '', finir: true }).etape).toBe('verdict');
+    expect(etapeSuivante({ historique: partie(TOURS_MIN - 1), message: 'oui', finir: false }).etape).toBe('question');
   });
 
-  it('reconnaît son incertitude sur des réponses neutres', () => {
-    const neutres = [
-      "Hier j'ai pris le tramway sous la pluie pour rentrer chez moi en écoutant de la musique calme pendant vingt minutes.",
-      "Ce matin j'ai préparé du thé vert et regardé les nuages passer lentement au-dessus des toits de la ville.",
-    ];
-    const verdict = construireVerdictLocal(neutres);
-    expect(verdict.decision).toBe('INCERTAIN');
-    expect(verdict.indices.length).toBeGreaterThanOrEqual(2);
-    expect(verdict.indices[0]).toContain('sans tic flagrant');
-    expect(verdict.doute.length).toBeGreaterThan(10);
+  it('force le verdict au maximum de tours', () => {
+    expect(etapeSuivante({ historique: partie(TOURS_MAX - 1), message: 'oui', finir: false }))
+      .toEqual({ etape: 'verdict', tours: TOURS_MAX });
   });
 
-  it('normalise un verdict partiel ou invalide sans planter', () => {
-    expect(normaliserVerdict(null, ['Test']).decision).toBe('INCERTAIN');
-    const norm = normaliserVerdict(
-      { decision: 'robot', confiance: 999, resume: '  ', indices: [42, ''], doute: '' },
-      ['Test'],
-    );
-    expect(norm.decision).toBe('INCERTAIN');
-    expect(norm.confiance).toBe(100);
-    expect(norm.indices.length).toBeGreaterThan(0);
-    expect(norm.doute.length).toBeGreaterThan(0);
+  it('signale un message vide en cours de partie', () => {
+    expect(etapeSuivante({ historique: partie(2), message: '', finir: false }).etape).toBe('invalide');
+    expect(etapeSuivante({ historique: partie(2), message: '', finir: true }).etape).toBe('invalide');
+  });
+});
 
-    const normValide = normaliserVerdict(
-      { decision: 'humain', confiance: 73, resume: 'Bien joué', indices: ['Spontané'], doute: 'Peut-être un piège' },
-      ['Test'],
-    );
-    expect(normValide).toEqual({
-      decision: 'HUMAIN',
-      confiance: 73,
-      resume: 'Bien joué',
-      indices: ['Spontané'],
-      doute: 'Peut-être un piège',
+describe('construireMessages', () => {
+  it('ouverture : prompt système + amorce', () => {
+    const m = construireMessages('PROMPT', { historique: [], message: '' }, { etape: 'ouverture', tours: 0 });
+    expect(m).toHaveLength(2);
+    expect(m[0]).toEqual({ role: 'system', content: 'PROMPT' });
+    expect(m[1].role).toBe('user');
+  });
+
+  it('question : convertit les rôles et rappelle le tour dans le prompt système', () => {
+    const m = construireMessages('PROMPT', { historique: partie(1), message: 'ma réponse' }, { etape: 'question', tours: 2 });
+    expect(m[0].content).toContain('PROMPT');
+    expect(m[0].content).toContain(`Tour 2 sur ${TOURS_MAX}`);
+    expect(m.slice(1).map((x) => x.role)).toEqual(['assistant', 'user', 'assistant', 'user']);
+    expect(m.at(-1).content).toBe('ma réponse');
+  });
+
+  it('verdict : consigne JSON dans le prompt système, jamais dans un message visiteur', () => {
+    const m = construireMessages('PROMPT', { historique: partie(5), message: '' }, { etape: 'verdict', tours: 5 });
+    expect(m[0].role).toBe('system');
+    expect(m[0].content).toMatch(/^PROMPT/);
+    expect(m[0].content).toMatch(/JSON/);
+    expect(m[0].content).toContain('5 réponses');
+    expect(m.at(-1)).toEqual({ role: 'user', content: '[Le visiteur attend le verdict.]' });
+    expect(m.slice(1).some((x) => /JSON/.test(x.content))).toBe(false);
+  });
+
+  it('verdict : finit sur la réponse du visiteur quand il y en a une', () => {
+    const m = construireMessages('PROMPT', { historique: partie(7), message: 'dernière' }, { etape: 'verdict', tours: 8 });
+    expect(m.at(-1)).toEqual({ role: 'user', content: 'dernière' });
+  });
+});
+
+describe('lireVerdict', () => {
+  it('lit un verdict JSON valide, même entouré de texte', () => {
+    const brut = 'Voici : {"verdict":"ia","confiance":87.6,"indices":[" trop poli ","cite Wikipédia","zéro faute","en trop"],"texte":"Démasqué !"} fin';
+    expect(lireVerdict(brut)).toEqual({
+      verdict: 'ia', confiance: 88, indices: ['trop poli', 'cite Wikipédia', 'zéro faute'], texte: 'Démasqué !',
     });
   });
 
-  it('gère un interrogatoire simulé complet en variant le ton et concluant au plus tard au tour 8', () => {
-    // Cas neutre -> va jusqu'au tour 8
-    const histNeutre = [{ role: 'assistant', contenu: MESSAGE_ACCUEIL }];
-    for (let i = 1; i <= MAX_TOURS; i++) {
-      histNeutre.push({ role: 'user', contenu: `Histoire simple numéro ${i} avec un détail unique.` });
-      const res = genererReponseLocale(histNeutre);
-      expect(res.source).toBe('simulation');
-      if (i < MAX_TOURS) {
-        expect(res.termine).toBe(false);
-        expect(res.message).toContain('Histoire');
-      } else {
-        expect(res.termine).toBe(true);
-        expect(res.verdict).not.toBeNull();
-      }
-      histNeutre.push({ role: 'assistant', contenu: res.message });
-    }
-
-    // Cas très IA -> pique suspecte + conclut dès le tour 6
-    const histIA = [
-      { role: 'assistant', contenu: MESSAGE_ACCUEIL },
-      {
-        role: 'user',
-        contenu: "En tant qu'amateur de musées, d'une part c'est fascinant, d'autre part c'est nuancé — absolument !",
-      },
-    ];
-    expect(genererReponseLocale(histIA).message).toContain('orange');
-
-    // Cas très humain -> pique spontanéité + conclut dès le tour 6
-    const histHumain = [{ role: 'assistant', contenu: MESSAGE_ACCUEIL }];
-    for (let i = 1; i <= 6; i++) {
-      histHumain.push({ role: 'user', contenu: `bah franchement mdr truc ${i}...` });
-    }
-    const resHumain1 = genererReponseLocale(histHumain.slice(0, 2));
-    expect(resHumain1.message).toContain('spontané');
-    const resHumain6 = genererReponseLocale(histHumain);
-    expect(resHumain6.termine).toBe(true);
-    expect(resHumain6.verdict.decision).toBe('HUMAIN');
+  it('borne la confiance et filtre les indices invalides', () => {
+    const v = lireVerdict('{"verdict":"humain","confiance":250,"indices":["ok",3,""],"texte":"Humain !"}');
+    expect(v.confiance).toBe(100);
+    expect(v.indices).toEqual(['ok']);
+    expect(lireVerdict('{"verdict":"humain","confiance":-5,"texte":"x"}').confiance).toBe(0);
   });
 
-  it('gère un historique vide sans planter', () => {
-    const res = genererReponseLocale([]);
-    expect(res.termine).toBe(false);
-    expect(res.source).toBe('simulation');
+  it('se replie sur « incertain » si le verdict est inconnu', () => {
+    const v = lireVerdict('{"verdict":"chat","confiance":90,"indices":"x"}');
+    expect(v.verdict).toBe('incertain');
+    expect(v.confiance).toBe(0);
+    expect(v.indices).toEqual([]);
+    expect(v.texte).toMatch(/circuits/);
+  });
+
+  it('se replie sur un verdict de secours si ce n’est pas du JSON', () => {
+    expect(lireVerdict('je pense que c’est un humain').verdict).toBe('incertain');
+    expect(lireVerdict('{pas du json}').verdict).toBe('incertain');
+    expect(lireVerdict('} {').verdict).toBe('incertain');
   });
 });
