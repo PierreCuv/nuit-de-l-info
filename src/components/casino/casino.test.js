@@ -277,6 +277,19 @@ describe('table du croupier', () => {
 });
 
 describe('roulette', () => {
+  it('nomme chaque case par son texte visible, sans info portée par la couleur seule', () => {
+    ouvrirRoulette(ctx);
+    const d = derniere();
+    const nom = (cle) => d.querySelector(`[data-cle="${cle}"]`).getAttribute('aria-label');
+    for (const b of d.querySelectorAll('.tapis__case')) {
+      expect(b.getAttribute('aria-label')).toContain(b.querySelector('.tapis__texte').textContent);
+    }
+    expect(d.querySelector('[data-cle="rouge"]').textContent).toBe('Rouge');
+    expect(nom('n17')).toMatch(/^Numéro 17 noir,/);
+    expect(nom('noir')).toMatch(/^Noir,/);
+    expect(nom('colonne1')).toMatch(/^2 pour 1, 1re colonne/);
+  });
+
   it('pose des jetons, lance, paie un plein avec bonus doré', async () => {
     ouvrirRoulette(ctx);
     const d = derniere();

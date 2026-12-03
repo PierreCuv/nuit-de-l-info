@@ -72,7 +72,7 @@ function creerTapis(poser) {
   }
   [3, 2, 1].forEach((col, i) => cases.push(caseTapis(`colonne${col}`, '2 pour 1', { c1: 14, r1: i + 1 })));
   ['1re 12', '2e 12', '3e 12'].forEach((t, i) => cases.push(caseTapis(`douzaine${i + 1}`, t, { c1: 2 + i * 4, c2: 6 + i * 4, r1: 4 })));
-  [['manque', '1-18'], ['pair', 'Pair'], ['rouge', '◆'], ['noir', '◆'], ['impair', 'Impair'], ['passe', '19-36']]
+  [['manque', '1-18'], ['pair', 'Pair'], ['rouge', 'Rouge'], ['noir', 'Noir'], ['impair', 'Impair'], ['passe', '19-36']]
     .forEach(([cle, t], i) => cases.push(caseTapis(cle, t, { c1: 2 + i * 2, c2: 4 + i * 2, r1: 5, classe: `tapis__case--${cle}` })));
 
   cases.forEach((b) => b.addEventListener('click', () => poser(b.dataset.cle)));
@@ -84,7 +84,11 @@ function creerTapis(poser) {
         const m = mises[cle] ?? 0;
         const marque = b.querySelector('.tapis__mise');
         marque.replaceChildren(...(m ? [jeton(m >= 100 ? 100 : m >= 50 ? 50 : m >= 25 ? 25 : m >= 10 ? 10 : 5, { taille: 26 }), el('span', { text: String(m) })] : []));
-        b.setAttribute('aria-label', `${libellePari(cle)}, paie ${multiplicateur(cle)} fois${m ? `, ${m} jetons posés` : ''}`);
+        // Le nom accessible commence par le texte visible (WCAG 2.5.3) et dit la couleur des numéros.
+        const visible = b.querySelector('.tapis__texte').textContent;
+        const libelle = libellePari(cle);
+        const nom = `${libelle.includes(visible) ? libelle : `${visible}, ${libelle}`}${/^n\d+$/.test(cle) ? ` ${couleur(Number(cle.slice(1)))}` : ''}`;
+        b.setAttribute('aria-label', `${nom}, paie ${multiplicateur(cle)} fois${m ? `, ${m} jetons posés` : ''}`);
         b.classList.toggle('tapis__case--gagnante', gagnant !== null && cle === `n${gagnant}`);
       }
     },
@@ -137,7 +141,8 @@ export function ouvrirRoulette(ctx) {
         const gain = gainRoulette(mises, n);
         const bonus = pleinGagnant(mises, n) ? 3 : 1;
         const resultat = t.regler(mise, gain, bonus);
-        historique.prepend(el('li', { class: `roulette__boule roulette__boule--${couleur(n)}`, text: String(n) }));
+        historique.prepend(el('li', { class: `roulette__boule roulette__boule--${couleur(n)}`, title: `${n} ${couleur(n)}` },
+          String(n), el('span', { class: 'sr-only', text: ` ${couleur(n)}` })));
         while (historique.children.length > 8) historique.lastChild.remove();
         t.annoncer(`${n} ${couleur(n)} ! ${gain > mise ? 'Gagné !' : gain > 0 ? 'Une partie revient.' : 'Perdu.'} ${resultat}`, gain > mise ? 'gagne' : 'perdu');
         t.dire(gain > mise ? 'Bravo, la chance te sourit !' : 'La maison gagne… cette fois.');
