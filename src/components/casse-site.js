@@ -1,5 +1,5 @@
 import { el } from '../lib/dom.js';
-import { creerMonde, definirSol, desintegrer, frapper, restaurer, toutRestaurer, avancer } from '../lib/casse-site.js';
+import { creerMonde, definirSol, desintegrer, frapper, restaurer, toutRestaurer, avancer, charge, enfoncement } from '../lib/casse-site.js';
 import { photographier, couleursParCellule } from './casse-site-photo.js';
 import '../styles/casse-site.css';
 
@@ -10,6 +10,9 @@ const RAYON_MARTEAU = 8;
 const RAYON_RESTAURER = 14;
 /** La physique avance à 60 pas par seconde, quelle que soit la fréquence de l'écran. */
 const PAS_MS = 1000 / 60;
+/** La page qui s'enfonce sous le poids accélère comme une chute (px par pas²), jusqu'à une vitesse max (px par pas). */
+const ACCEL_POIDS = 2;
+const VITESSE_POIDS_MAX = 160;
 
 const curseur = (emoji) =>
   `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32'><text y='26' font-size='26'>${emoji}</text></svg>`)}") 6 6, crosshair`;
@@ -227,13 +230,43 @@ export function activerCasseSite({ retourFocus } = {}) {
     ctx.drawImage(calque, Math.round((x0 * CELLULE - scrollX) * densite), Math.round((y0 * CELLULE - scrollY) * densite), vueL * cote, vueH * cote);
   }
 
+  // Poids des débris : la page descend (ou remonte quand on répare) jusqu'à l'enfoncement voulu.
+  const sansAnimation = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  let enfonce = 0; // px déjà descendus à cause du poids (le défilement à la main reste libre)
+  let vitesseChute = 0;
+  let coule = false;
+
+  function glisser(ecart) {
+    if (Math.abs(ecart) < 1) return (vitesseChute = 0);
+    if (sansAnimation) return ecart;
+    if (Math.sign(vitesseChute) !== Math.sign(ecart)) vitesseChute = 0;
+    vitesseChute = Math.sign(ecart) * Math.min(Math.abs(vitesseChute) + ACCEL_POIDS, VITESSE_POIDS_MAX, Math.abs(ecart));
+    return vitesseChute;
+  }
+
+  function peser() {
+    const cible = enfoncement(charge(monde), vueL * vueH) * innerHeight;
+    if (cible > 0 && !coule) annonce.textContent = "Trop de débris : la page s'enfonce sous leur poids !";
+    coule = cible > 0;
+    return cible;
+  }
+
   let precedent = 0;
   let retard = 0;
   function image(maintenant) {
     retard = Math.min(retard + (precedent ? maintenant - precedent : PAS_MS), PAS_MS * 4);
     precedent = maintenant;
     definirSol(monde, (scrollY + innerHeight) / CELLULE); // le sol suit le bas de l'écran
-    for (; retard >= PAS_MS; retard -= PAS_MS) mettreAJourMasques(avancer(monde));
+    const cible = peser();
+    let deplacement = 0;
+    for (; retard >= PAS_MS; retard -= PAS_MS) {
+      mettreAJourMasques(avancer(monde));
+      deplacement += glisser(cible - enfonce - deplacement);
+    }
+    if (deplacement) {
+      enfonce += deplacement;
+      scrollBy(0, deplacement);
+    }
     dessiner();
     boucle = requestAnimationFrame(image);
   }

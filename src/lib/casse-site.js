@@ -17,6 +17,13 @@ export const VITESSE_MAX = 14;
 export const ONDE = 0.05;
 /** Nombre de cellules qu'un grain peut dévaler en se posant : le tas garde une pente naturelle (~45°). */
 export const ROULADE = 32;
+/**
+ * Poids : la page s'enfonce sous les débris comme le plateau d'une balance. Rien ne bouge tant que
+ * les particules cassées couvrent moins de SEUIL_POIDS de l'écran ; au-delà, l'enfoncement (en écrans)
+ * croît comme le carré de l'excès : un peu de casse = la page plonge un peu, tout casser = tout en bas.
+ */
+export const SEUIL_POIDS = 0.08;
+export const POIDS_ECRAN = 0.04;
 
 /**
  * @param {number} largeur en cellules
@@ -121,6 +128,23 @@ export function restaurer(monde, cx, cy, rayon) {
     n++;
   });
   return n;
+}
+
+/** Poids des débris : nombre de particules cassées (au sol ou en vol), qu'elles soient à l'écran ou non. */
+export function charge(monde) {
+  let n = 0;
+  for (const g of monde.grains) if (g.etat === 'sable' || g.etat === 'vol') n++;
+  return n;
+}
+
+/**
+ * De combien d'écrans la page s'enfonce sous ce poids.
+ * @param {number} poids nombre de particules cassées
+ * @param {number} capacite nombre de cellules d'un écran
+ */
+export function enfoncement(poids, capacite) {
+  const exces = Math.max(0, poids / capacite - SEUIL_POIDS);
+  return (exces / POIDS_ECRAN) ** 2;
 }
 
 /** Bouton « tout réparer » : toutes les particules rentrent. */

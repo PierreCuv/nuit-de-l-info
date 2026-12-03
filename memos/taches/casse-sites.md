@@ -18,6 +18,7 @@ Bouton « 🔨 Casser le musée » → mode démolition par-dessus la page :
 3. **Restaurer** (clic ou glisser comme un pinceau) : les particules touchées retournent à leur place ;
    l'élément réapparaît quand il est complet. **Tout réparer** remet tout. Échap / Quitter = tout réparé.
 4. **💥 Tout casser** : tous les blocs visibles à l'écran partent d'un coup, une seule onde depuis le centre.
+6. **Poids** : trop de débris → la page s'enfonce sous leur poids (tout casser = tout en bas) ; réparer la fait remonter.
 5. **Défilement libre** : les particules restent attachées à la page, le sol suit le bas de l'écran
    (`definirSol`) ; le sable resté plus bas dans la page est figé jusqu'à ce qu'on y redescende.
 
@@ -60,6 +61,11 @@ Bouton « 🔨 Casser le musée » → mode démolition par-dessus la page :
   (un grain resté accroché retenait toute sa colonne) → reste suspendu 1 s+. Maintenant toute la partie
   sans appui part dans le même pas (vitesses variées = dispersion), et un grain qui se pose **dévale la
   pente** (`rouler`, jusqu'à `ROULADE` = 32 cellules) → tas en pente naturelle. 49 tests, couverture 97,2 %.
+- 21:20 — **poids** (the_brucelee) : chaque particule cassée pèse ; au-delà de 8 % de l'écran en débris
+  (`SEUIL_POIDS`), la page s'enfonce comme une balance : `enfoncement` = (excès / 4 %)² écrans.
+  Tout casser (~28 %) = ~25 écrans → tout en bas. Descente qui accélère (2 px/pas², max 160 px/pas),
+  sans animation si `prefers-reduced-motion`. Réparer → la page remonte d'autant. Défiler à la main
+  reste libre. Annonce aria-live. 52 tests, couverture 97,4 %, build 12,7 Ko.
 
 ## Essayé / échoué
 - v1 en briques (8×4 cellules) : jugé moins joli que des particules directes → remplacé en v2.

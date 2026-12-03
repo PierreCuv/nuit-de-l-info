@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { creerMonde, desintegrer, frapper, restaurer, toutRestaurer, avancer, definirSol, ONDE } from './casse-site.js';
+import { creerMonde, desintegrer, frapper, restaurer, toutRestaurer, avancer, definirSol, charge, enfoncement, ONDE, SEUIL_POIDS } from './casse-site.js';
 
 const fixe = () => 0.5; // hasard prévisible
 /** Avance n pas et cumule les événements. */
@@ -258,5 +258,29 @@ describe('casse-site : forme du tas', () => {
     expect(restes.some((g) => g.x !== avant.get(g))).toBe(true); // des grains ont glissé de côté
     expect(grilleCoherente(monde)).toBe(true);
     expect(restes.every((g) => g.y + 1 >= monde.sol || monde.grille[(g.y + 1) * monde.largeur + g.x] !== 0)).toBe(true);
+  });
+});
+
+describe('casse-site : poids des débris', () => {
+  it('le poids compte les particules cassées, pas celles encore en place', () => {
+    const monde = creerMonde(40, 40, fixe);
+    desintegrer(monde, 'a', { x: 0, y: 0, l: 10, h: 2 }, { x: 0, y: 0 });
+    expect(charge(monde)).toBe(0); // rien n'est encore parti
+    avancerN(monde, 100);
+    expect(charge(monde)).toBe(20);
+    toutRestaurer(monde);
+    avancerN(monde, 100);
+    expect(charge(monde)).toBe(0); // réparé : plus de poids
+  });
+
+  it("peu de débris : la page ne bouge pas ; au-delà du seuil, elle s'enfonce de plus en plus vite", () => {
+    const ecran = 1000;
+    expect(enfoncement(0, ecran)).toBe(0);
+    expect(enfoncement(SEUIL_POIDS * ecran, ecran)).toBe(0);
+    const unPeu = enfoncement(0.12 * ecran, ecran);
+    const beaucoup = enfoncement(0.2 * ecran, ecran);
+    expect(unPeu).toBeCloseTo(1); // 4 % de trop : un écran plus bas
+    expect(beaucoup).toBeGreaterThan(unPeu * 5);
+    expect(enfoncement(0.28 * ecran, ecran)).toBeGreaterThan(20); // « Tout casser » : tout en bas
   });
 });

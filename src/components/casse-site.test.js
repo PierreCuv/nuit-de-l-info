@@ -132,6 +132,30 @@ describe('casse-site : mode démolition', () => {
     quitter();
   });
 
+  it("trop de débris : la page s'enfonce sous leur poids, puis remonte quand on répare", () => {
+    // Un gros bloc (38 % de l'écran) : bien au-delà du seuil de poids.
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({ left: 16, top: 16, right: 616, bottom: 516, width: 600, height: 500 });
+    vi.spyOn(document, 'createRange').mockReturnValue({ setStart() {}, setEnd() {}, getBoundingClientRect: () => ({ left: 16, top: 16, width: 30, height: 16 }) });
+    const defilement = vi.fn();
+    vi.stubGlobal('scrollBy', defilement);
+    const jouer = (debut, n) => { for (let t = debut; t < debut + n; t++) rappel(t * 17); };
+    const total = () => defilement.mock.calls.reduce((s, [, dy]) => s + dy, 0);
+
+    bouton_('Tout casser').click();
+    jouer(0, 60);
+    expect(barre().querySelector('[aria-live]').textContent).toMatch(/enfonce sous leur poids/);
+    const pas = defilement.mock.calls.map(([, dy]) => dy);
+    expect(pas[0]).toBeGreaterThan(0);
+    expect(pas[3]).toBeGreaterThan(pas[0]); // la page accélère, comme une chute
+    const descendu = total();
+
+    bouton_('Tout réparer').click();
+    jouer(60, 400);
+    expect(total()).toBeCloseTo(0); // revenue exactement là où on était
+    expect(descendu).toBeGreaterThan(innerHeight);
+    quitter();
+  });
+
   it('« Tout casser » sur un écran vide le dit', () => {
     bouton_('Tout casser').click(); // happy-dom : tout mesure 0 px, rien n'est à l'écran
     expect(barre().querySelector('[aria-live]').textContent).toBe('Plus rien à casser ici !');
