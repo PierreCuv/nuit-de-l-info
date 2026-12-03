@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { creerMonde, desintegrer, frapper, restaurer, toutRestaurer, avancer, ONDE } from './casse-site.js';
+import { creerMonde, desintegrer, frapper, restaurer, toutRestaurer, avancer, definirSol, ONDE } from './casse-site.js';
 
 const fixe = () => 0.5; // hasard prévisible
 /** Avance n pas et cumule les événements. */
@@ -155,5 +155,56 @@ describe('casse-site : restaurer', () => {
     expect(avancerN(monde, 100).repares).toEqual(['a']);
     expect(monde.grains).toHaveLength(8);
     expect(grilleCoherente(monde)).toBe(true);
+  });
+});
+
+describe('casse-site : sol qui suit le défilement', () => {
+  it("les particules tombent jusqu'au bas de l'écran, pas jusqu'au bas de la page", () => {
+    const monde = creerMonde(30, 200, fixe); // page 4 fois plus haute que l'écran
+    definirSol(monde, 50);
+    desintegrer(monde, 'a', { x: 10, y: 2, l: 4, h: 2 }, { x: 12, y: 3 });
+    avancerN(monde, 100);
+    expect(Math.max(...monde.grains.map((g) => g.y))).toBe(49);
+    expect(grilleCoherente(monde)).toBe(true);
+  });
+
+  it("en descendant dans la page, le tas retombe jusqu'au nouveau bas de l'écran", () => {
+    const monde = creerMonde(30, 200, fixe);
+    definirSol(monde, 50);
+    desintegrer(monde, 'a', { x: 10, y: 2, l: 4, h: 2 }, { x: 12, y: 3 });
+    avancerN(monde, 100);
+    definirSol(monde, 120);
+    avancerN(monde, 200);
+    expect(Math.max(...monde.grains.map((g) => g.y))).toBe(119);
+  });
+
+  it('en remontant, le sable resté plus bas dans la page ne bouge plus', () => {
+    const monde = creerMonde(30, 200, fixe);
+    definirSol(monde, 120);
+    desintegrer(monde, 'a', { x: 10, y: 2, l: 4, h: 2 }, { x: 12, y: 3 });
+    avancerN(monde, 100);
+    const position = (g) => `${g.x},${g.y}`;
+    const avant = monde.grains.map(position).join(' ');
+    definirSol(monde, 50);
+    avancerN(monde, 100);
+    expect(monde.grains.map(position).join(' ')).toBe(avant);
+  });
+
+  it('une particule en vol sous le nouveau sol se pose là où elle est', () => {
+    const monde = creerMonde(30, 200, fixe);
+    desintegrer(monde, 'a', { x: 10, y: 100, l: 1, h: 1 }, { x: 10, y: 100 });
+    avancerN(monde, 2);
+    definirSol(monde, 50);
+    avancer(monde);
+    expect(monde.grains[0].etat).toBe('sable');
+    expect(monde.grains[0].y).toBeGreaterThan(50);
+  });
+
+  it('le sol reste dans la page', () => {
+    const monde = creerMonde(10, 100, fixe);
+    definirSol(monde, 500);
+    expect(monde.sol).toBe(100);
+    definirSol(monde, -3);
+    expect(monde.sol).toBe(1);
   });
 });

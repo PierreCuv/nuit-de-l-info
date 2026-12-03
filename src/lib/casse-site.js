@@ -32,9 +32,21 @@ export function creerMonde(largeur, hauteur, alea = Math.random) {
     /** Nombre de grains par ligne : on saute les lignes vides. */
     lignes: new Int32Array(hauteur),
     grains: [],
+    /** Première ligne du sol : le bas de l'écran visible, qui suit le défilement. */
+    sol: hauteur,
+    /** Plus haute ligne de sable (recalculée à chaque pas). */
+    haut: hauteur,
     /** id d'élément → nombre de particules pas encore revenues à leur place. */
     restants: new Map(),
   };
+}
+
+/**
+ * Place le sol (en lignes) : le bas de l'écran visible. Le sable au-dessus y tombe ;
+ * celui qui est plus bas dans la page reste figé jusqu'à ce qu'on y redescende.
+ */
+export function definirSol(monde, ligne) {
+  monde.sol = Math.max(1, Math.min(monde.hauteur, Math.round(ligne)));
 }
 
 /**
@@ -123,14 +135,18 @@ export function toutRestaurer(monde) {
 export function avancer(monde) {
   monde.temps++;
   const evenements = { partis: [], arrives: [], repares: [] };
-  monde.grains.forEach((g, k) => {
+  // Plus haute ligne occupée par du sable : au-dessus, une particule vole sans rien heurter.
+  monde.haut = 0;
+  while (monde.haut < monde.hauteur && monde.lignes[monde.haut] === 0) monde.haut++;
+  for (let k = 0; k < monde.grains.length; k++) {
+    const g = monde.grains[k];
     if (g.etat === 'attente' && g.delai <= monde.temps) {
       g.etat = 'vol';
       evenements.partis.push(g);
     }
     if (g.etat === 'vol') voler(monde, g, k);
     else if (g.etat === 'retour') rentrer(monde, g, evenements.arrives);
-  });
+  }
   coulerSable(monde);
   for (const [id, reste] of monde.restants) if (reste === 0) evenements.repares.push(id);
   if (evenements.repares.length) retirer(monde, new Set(evenements.repares));
@@ -138,38 +154,44 @@ export function avancer(monde) {
 }
 
 function voler(monde, g, k) {
+  const { largeur, grille, sol } = monde;
+  if (g.y >= sol) return atterrir(monde, g, k); // sous le sol (on a remonté la page) : elle se pose là
   g.vy = Math.min(g.vy + GRAVITE, VITESSE_MAX);
-  // Pas d'une cellule au plus : une particule rapide ne traverse pas le sable.
+  const cibleX = g.x + g.vx;
+  if (cibleX < 0 || cibleX > largeur - 1) g.vx *= -0.5; // rebond sur le bord de l'écran
+  // Voie libre (tout le trajet au-dessus du sable et du sol) : un seul saut, sans détection.
+  if (Math.round(Math.max(g.y, g.y + g.vy)) + 1 < Math.min(monde.haut, sol)) {
+    g.x = Math.min(Math.max(cibleX, 0), largeur - 1);
+    g.y = Math.max(0, g.y + g.vy);
+    return;
+  }
+  // Sinon, pas d'une cellule au plus : une particule rapide ne traverse pas le sable.
   const pas = Math.max(1, Math.ceil(Math.max(Math.abs(g.vx), Math.abs(g.vy))));
   for (let i = 0; i < pas; i++) {
-    let x = g.x + g.vx / pas;
+    let x = Math.min(Math.max(g.x + g.vx / pas, 0), largeur - 1);
     const y = Math.max(0, g.y + g.vy / pas);
-    if (x < 0 || x > monde.largeur - 1) {
-      g.vx *= -0.5; // rebond sur le bord de l'écran
-      x = Math.min(Math.max(x, 0), monde.largeur - 1);
-    }
     const cy = Math.round(y);
-    if (cy >= monde.hauteur) break;
-    if (monde.grille[cy * monde.largeur + Math.round(x)] !== 0) {
+    if (cy >= sol) break;
+    if (grille[cy * largeur + Math.round(x)] !== 0) {
       // Choc de côté contre du sable : la particule perd sa vitesse horizontale et glisse le long.
       if (g.vx === 0) break;
       g.vx = 0;
       x = g.x;
-      if (monde.grille[cy * monde.largeur + Math.round(x)] !== 0) break;
+      if (grille[cy * largeur + Math.round(x)] !== 0) break;
     }
     g.x = x;
     g.y = y;
   }
   const cx = Math.round(g.x);
   const cy = Math.round(g.y);
-  const appui = cy + 1 >= monde.hauteur || monde.grille[(cy + 1) * monde.largeur + cx] !== 0;
+  const appui = cy + 1 >= sol || grille[(cy + 1) * largeur + cx] !== 0;
   if (g.vy >= 0 && appui) atterrir(monde, g, k);
 }
 
 /** La particule se pose dans la grille, sur la première case libre en remontant. */
 function atterrir(monde, g, k) {
   const x = Math.round(g.x);
-  for (let y = Math.round(g.y); y >= 0; y--) {
+  for (let y = Math.min(Math.round(g.y), monde.hauteur - 1); y >= 0; y--) {
     if (monde.grille[y * monde.largeur + x] !== 0) continue;
     Object.assign(g, { x, y, vx: 0, vy: 0, etat: 'sable' });
     poser(monde, k, x, y);
@@ -181,6 +203,7 @@ function atterrir(monde, g, k) {
 function poser(monde, k, x, y) {
   monde.grille[y * monde.largeur + x] = k + 1;
   monde.lignes[y]++;
+  if (y < monde.haut) monde.haut = y;
 }
 
 function enlever(monde, k) {
@@ -190,26 +213,30 @@ function enlever(monde, k) {
 }
 
 function coulerSable(monde) {
-  const { largeur, hauteur, grille, lignes, grains, alea } = monde;
+  const { largeur, grille, lignes, grains, alea } = monde;
   const versDroite = monde.temps % 2 === 0; // alterner évite que le sable penche toujours du même côté
-  for (let y = hauteur - 2; y >= 0; y--) {
+  // Le sable sous le sol (partie de la page au-dessous de l'écran) reste figé.
+  for (let y = Math.min(monde.sol, monde.hauteur) - 2; y >= 0; y--) {
     if (lignes[y] === 0) continue;
+    const ligne = y * largeur;
+    const dessous = ligne + largeur;
     for (let n = 0; n < largeur; n++) {
       const x = versDroite ? n : largeur - 1 - n;
-      const k = grille[y * largeur + x];
+      const k = grille[ligne + x];
       if (k === 0) continue;
-      const cote = alea() < 0.5 ? -1 : 1;
-      for (const dx of [0, cote, -cote]) {
-        const nx = x + dx;
-        if (nx < 0 || nx >= largeur || grille[(y + 1) * largeur + nx] !== 0) continue;
-        grille[(y + 1) * largeur + nx] = k;
-        grille[y * largeur + x] = 0;
-        lignes[y]--;
-        lignes[y + 1]++;
-        grains[k - 1].x = nx;
-        grains[k - 1].y = y + 1;
-        break;
+      let nx = x;
+      if (grille[dessous + x] !== 0) {
+        const gauche = x > 0 && grille[dessous + x - 1] === 0;
+        const droite = x < largeur - 1 && grille[dessous + x + 1] === 0;
+        if (!gauche && !droite) continue; // grain stable : rien à calculer
+        nx = gauche && droite ? x + (alea() < 0.5 ? -1 : 1) : x + (gauche ? -1 : 1);
       }
+      grille[dessous + nx] = k;
+      grille[ligne + x] = 0;
+      lignes[y]--;
+      lignes[y + 1]++;
+      grains[k - 1].x = nx;
+      grains[k - 1].y = y + 1;
     }
   }
 }

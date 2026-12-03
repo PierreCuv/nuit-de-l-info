@@ -120,4 +120,31 @@ describe('casse-site : mode démolition', () => {
     quitter();
     expect(document.querySelector('main [style*="hidden"]')).toBeNull();
   });
+
+  it("« Tout casser » pulvérise d'un coup les blocs visibles à l'écran", () => {
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({ left: 16, top: 16, right: 80, bottom: 32, width: 64, height: 16 });
+    vi.spyOn(document, 'createRange').mockReturnValue({ setStart() {}, setEnd() {}, getBoundingClientRect: () => ({ left: 16, top: 16, width: 30, height: 16 }) });
+    bouton_('Tout casser').click();
+    // <main> est trop petit ici pour être refusé : il part entier, avec ses enfants dedans.
+    expect(document.querySelector('main').style.visibility).toBe('hidden');
+    expect(bouton.style.visibility).toBe(''); // le bouton du jeu n'est jamais cassé
+    expect(barre().querySelector('[aria-live]').textContent).toMatch(/Tout l'écran part en poussière : \d+ particules/);
+    quitter();
+  });
+
+  it('« Tout casser » sur un écran vide le dit', () => {
+    bouton_('Tout casser').click(); // happy-dom : tout mesure 0 px, rien n'est à l'écran
+    expect(barre().querySelector('[aria-live]').textContent).toBe('Plus rien à casser ici !');
+    quitter();
+  });
+
+  it('défiler sur mobile (hauteur qui change) ne quitte pas, changer de largeur si', () => {
+    const largeur = innerWidth;
+    dispatchEvent(new Event('resize'));
+    expect(barre()).not.toBeNull();
+    Object.defineProperty(window, 'innerWidth', { value: largeur + 200, configurable: true });
+    dispatchEvent(new Event('resize'));
+    expect(barre()).toBeNull();
+    Object.defineProperty(window, 'innerWidth', { value: largeur, configurable: true });
+  });
 });

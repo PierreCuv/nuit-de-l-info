@@ -1,5 +1,5 @@
 import { el } from '../lib/dom.js';
-import { creerMonde, desintegrer, frapper, restaurer, toutRestaurer, avancer } from '../lib/casse-site.js';
+import { creerMonde, definirSol, desintegrer, frapper, restaurer, toutRestaurer, avancer } from '../lib/casse-site.js';
 import { photographier, couleursParCellule } from './casse-site-photo.js';
 import '../styles/casse-site.css';
 
@@ -17,17 +17,21 @@ const curseur = (emoji) =>
 const NOMS = { H1: 'Le titre', H2: 'Le sous-titre', H3: 'Le sous-titre', P: 'Le paragraphe', IMG: "L'image", A: 'Le lien', BUTTON: 'Le bouton', LI: "L'étiquette" };
 
 /**
- * Active le mode démolition par-dessus la page.
+ * Active le mode démolition par-dessus la page. On peut continuer à faire défiler la page :
+ * les particules restent attachées à la page et le sol suit le bas de l'écran.
  * @param {{ retourFocus?: HTMLElement }} [options]
  * @returns {() => void} quitte le mode : tout est réparé d'un coup
  */
 export function activerCasseSite({ retourFocus } = {}) {
   const densite = devicePixelRatio || 1;
+  // Le monde couvre toute la page (coordonnées de page, en cellules) ; l'écran n'en montre qu'une partie.
   const largeur = Math.ceil(innerWidth / CELLULE);
-  const hauteur = Math.ceil(innerHeight / CELLULE);
+  const hauteur = Math.ceil(Math.max(document.documentElement.scrollHeight, innerHeight) / CELLULE);
+  const vueL = largeur;
+  const vueH = Math.ceil(innerHeight / CELLULE) + 1;
   const monde = creerMonde(largeur, hauteur);
   /**
-   * Éléments cassés. `source` = photo intacte, `masque` = ce qui en reste à l'écran
+   * Éléments cassés, positions en px de page. `source` = photo intacte, `masque` = ce qui en reste
    * (on y efface chaque particule qui part, on la redessine quand elle revient).
    * @type {Map<string, { noeud: HTMLElement, x: number, y: number, source: HTMLCanvasElement, masque: HTMLCanvasElement, couleurs: Uint32Array, l: number }>}
    */
@@ -40,12 +44,12 @@ export function activerCasseSite({ retourFocus } = {}) {
   toile.width = Math.round(innerWidth * densite);
   toile.height = Math.round(innerHeight * densite);
   const ctx = toile.getContext('2d');
-  // Les particules en mouvement : 1 pixel par cellule, agrandi sans lissage au dessin.
+  // Les particules visibles : 1 pixel par cellule, agrandi sans lissage au dessin.
   const calque = el('canvas');
-  calque.width = largeur;
-  calque.height = hauteur;
+  calque.width = vueL;
+  calque.height = vueH;
   const ctxCalque = calque.getContext('2d');
-  const imageCalque = ctxCalque.createImageData(largeur, hauteur);
+  const imageCalque = ctxCalque.createImageData(vueL, vueH);
   const pixelsCalque = new Uint32Array(imageCalque.data.buffer);
 
   const annonce = el('p', { class: 'casse-site-annonce', 'aria-live': 'polite' }, 'Mode démolition : frappe le musée avec le marteau.');
@@ -53,6 +57,7 @@ export function activerCasseSite({ retourFocus } = {}) {
     marteau: el('button', { type: 'button', 'aria-pressed': 'true' }, '🔨 Marteau'),
     restaurer: el('button', { type: 'button', 'aria-pressed': 'false' }, '✨ Restaurer'),
     hasard: el('button', { type: 'button' }, '🎲 Casser au hasard'),
+    tout: el('button', { type: 'button' }, '💥 Tout casser'),
     reparer: el('button', { type: 'button' }, '🧱 Tout réparer'),
     quitter: el('button', { type: 'button' }, '✖ Quitter'),
   };
@@ -63,41 +68,51 @@ export function activerCasseSite({ retourFocus } = {}) {
     boutons.marteau.setAttribute('aria-pressed', String(nom === 'marteau'));
     boutons.restaurer.setAttribute('aria-pressed', String(nom === 'restaurer'));
     toile.style.cursor = curseur(nom === 'marteau' ? '🔨' : '✨');
+    // Au doigt : on peut défiler avec le marteau ; avec la baguette, glisser restaure.
+    toile.style.touchAction = nom === 'marteau' ? 'pan-y' : 'none';
   }
+
+  const ignore = (noeud) => noeud.closest('.casse-site-barre, .casse-site-toile, [data-casse-site-ignorer]');
+  const aLEcran = (r) => r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth;
 
   /** Cassable : visible, pas trop grand (pas toute la page) et pas une pièce du jeu. */
   function cassable(noeud) {
     if (!(noeud instanceof HTMLElement) || noeud === document.body || noeud === document.documentElement) return false;
-    if (noeud.closest('.casse-site-barre, [data-casse-site-ignorer]')) return false;
-    if (getComputedStyle(noeud).visibility === 'hidden') return false;
+    if (ignore(noeud) || getComputedStyle(noeud).visibility === 'hidden') return false;
     const r = noeud.getBoundingClientRect();
     return r.width >= CELLULE && r.height >= CELLULE && r.width * r.height < innerWidth * innerHeight * 0.4;
   }
 
-  /** Désintègre un élément du DOM à partir du point d'impact (en cellules). */
+  /**
+   * Désintègre un élément du DOM à partir du point d'impact (en cellules de page).
+   * @returns {number} nombre de particules créées
+   */
   function casser(noeud, impact) {
     const r = noeud.getBoundingClientRect();
+    const [gauche, haut] = [r.left + scrollX, r.top + scrollY]; // coordonnées de page
     const rect = {
-      x: Math.floor(r.left / CELLULE), y: Math.floor(r.top / CELLULE),
-      l: Math.ceil(r.right / CELLULE) - Math.floor(r.left / CELLULE),
-      h: Math.ceil(r.bottom / CELLULE) - Math.floor(r.top / CELLULE),
+      x: Math.floor(gauche / CELLULE), y: Math.floor(haut / CELLULE),
+      l: Math.ceil((gauche + r.width) / CELLULE) - Math.floor(gauche / CELLULE),
+      h: Math.ceil((haut + r.height) / CELLULE) - Math.floor(haut / CELLULE),
     };
-    const zone = { x: rect.x * CELLULE, y: rect.y * CELLULE, l: rect.l * CELLULE, h: rect.h * CELLULE };
-    const source = photographier(noeud, zone, densite);
+    const page = { x: rect.x * CELLULE, y: rect.y * CELLULE };
+    const source = photographier(noeud, { x: page.x - scrollX, y: page.y - scrollY, l: rect.l * CELLULE, h: rect.h * CELLULE }, densite);
     const couleurs = couleursParCellule(source, rect.l, rect.h, CELLULE * densite);
     const id = `e${suivant++}`;
     const n = desintegrer(monde, id, rect, impact, (sx, sy) => couleurs[sy * rect.l + sx] !== 0);
-    if (n === 0) return;
+    if (n === 0) return 0;
     const masque = el('canvas');
     masque.width = source.width;
     masque.height = source.height;
     masque.getContext('2d').drawImage(source, 0, 0);
-    elements.set(id, { noeud, x: zone.x, y: zone.y, source, masque, couleurs, l: rect.l });
+    elements.set(id, { noeud, ...page, source, masque, couleurs, l: rect.l });
     noeud.style.visibility = 'hidden';
     annonce.textContent = `${NOMS[noeud.tagName] ?? "L'élément"} part en poussière : ${n} particules !`;
+    return n;
   }
 
-  const enCellules = (ev) => ({ x: ev.clientX / CELLULE, y: ev.clientY / CELLULE });
+  const enCellules = (ev) => ({ x: (ev.clientX + scrollX) / CELLULE, y: (ev.clientY + scrollY) / CELLULE });
+  const centreEcran = () => ({ x: (scrollX + innerWidth / 2) / CELLULE, y: (scrollY + innerHeight / 2) / CELLULE });
 
   function coupDeMarteau(ev) {
     const p = enCellules(ev);
@@ -115,14 +130,33 @@ export function activerCasseSite({ retourFocus } = {}) {
   }
 
   function casserAuHasard() {
-    const candidats = [...document.querySelectorAll('main *, header *, footer *')].filter((n) => !n.firstElementChild && cassable(n));
+    const candidats = [...document.body.querySelectorAll('*')].filter(
+      (n) => !n.firstElementChild && cassable(n) && aLEcran(n.getBoundingClientRect()),
+    );
     if (candidats.length === 0) {
-      annonce.textContent = 'Plus rien à casser !';
+      annonce.textContent = 'Plus rien à casser ici !';
       return;
     }
     const cible = candidats[Math.floor(Math.random() * candidats.length)];
     const r = cible.getBoundingClientRect();
-    casser(cible, { x: (r.left + r.width / 2) / CELLULE, y: (r.top + r.height / 2) / CELLULE });
+    casser(cible, { x: (r.left + scrollX + r.width / 2) / CELLULE, y: (r.top + scrollY + r.height / 2) / CELLULE });
+  }
+
+  /** Les plus grands blocs cassables visibles à l'écran (une carte entière plutôt que ses morceaux). */
+  function blocsALEcran(noeud, blocs = []) {
+    for (const enfant of noeud.children) {
+      if (!(enfant instanceof HTMLElement) || ignore(enfant)) continue;
+      if (!aLEcran(enfant.getBoundingClientRect())) continue;
+      if (cassable(enfant)) blocs.push(enfant);
+      else blocsALEcran(enfant, blocs);
+    }
+    return blocs;
+  }
+
+  function toutCasser() {
+    const impact = centreEcran(); // une seule onde, partie du centre de l'écran
+    const n = blocsALEcran(document.body).reduce((total, bloc) => total + casser(bloc, impact), 0);
+    annonce.textContent = n ? `Tout l'écran part en poussière : ${n} particules !` : 'Plus rien à casser ici !';
   }
 
   /** Répercute sur les masques les particules parties ou revenues. */
@@ -147,19 +181,25 @@ export function activerCasseSite({ retourFocus } = {}) {
   function dessiner() {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, toile.width, toile.height);
-    for (const e of elements.values()) ctx.drawImage(e.masque, Math.round(e.x * densite), Math.round(e.y * densite));
+    for (const e of elements.values()) {
+      ctx.drawImage(e.masque, Math.round((e.x - scrollX) * densite), Math.round((e.y - scrollY) * densite));
+    }
+    // Seules les particules de la partie visible de la page sont recopiées dans le calque.
+    const x0 = Math.floor(scrollX / CELLULE);
+    const y0 = Math.floor(scrollY / CELLULE);
     pixelsCalque.fill(0);
     for (const g of monde.grains) {
       if (g.etat === 'attente' || g.etat === 'place') continue; // dessinées par le masque
-      const x = Math.round(g.x);
-      const y = Math.round(g.y);
-      if (x < 0 || y < 0 || x >= largeur || y >= hauteur) continue;
+      const x = Math.round(g.x) - x0;
+      const y = Math.round(g.y) - y0;
+      if (x < 0 || y < 0 || x >= vueL || y >= vueH) continue;
       const e = elements.get(g.id);
-      pixelsCalque[y * largeur + x] = e.couleurs[g.sy * e.l + g.sx];
+      pixelsCalque[y * vueL + x] = e.couleurs[g.sy * e.l + g.sx];
     }
     ctxCalque.putImageData(imageCalque, 0, 0);
     ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(calque, 0, 0, largeur * CELLULE * densite, hauteur * CELLULE * densite);
+    const cote = CELLULE * densite;
+    ctx.drawImage(calque, Math.round((x0 * CELLULE - scrollX) * densite), Math.round((y0 * CELLULE - scrollY) * densite), vueL * cote, vueH * cote);
   }
 
   let precedent = 0;
@@ -167,6 +207,7 @@ export function activerCasseSite({ retourFocus } = {}) {
   function image(maintenant) {
     retard = Math.min(retard + (precedent ? maintenant - precedent : PAS_MS), PAS_MS * 4);
     precedent = maintenant;
+    definirSol(monde, (scrollY + innerHeight) / CELLULE); // le sol suit le bas de l'écran
     for (; retard >= PAS_MS; retard -= PAS_MS) mettreAJourMasques(avancer(monde));
     dessiner();
     boucle = requestAnimationFrame(image);
@@ -188,7 +229,6 @@ export function activerCasseSite({ retourFocus } = {}) {
     for (const { noeud } of elements.values()) noeud.style.visibility = '';
     toile.remove();
     barre.remove();
-    document.documentElement.classList.remove('casse-site-actif');
     retourFocus?.focus();
   }
 
@@ -204,16 +244,17 @@ export function activerCasseSite({ retourFocus } = {}) {
   boutons.marteau.addEventListener('click', () => choisirOutil('marteau'), { signal });
   boutons.restaurer.addEventListener('click', () => choisirOutil('restaurer'), { signal });
   boutons.hasard.addEventListener('click', casserAuHasard, { signal });
+  boutons.tout.addEventListener('click', toutCasser, { signal });
   boutons.reparer.addEventListener('click', () => {
     toutRestaurer(monde);
     annonce.textContent = 'Tout le musée se reconstruit…';
   }, { signal });
   boutons.quitter.addEventListener('click', quitter, { signal });
   addEventListener('keydown', (ev) => { if (ev.key === 'Escape') quitter(); }, { signal });
-  addEventListener('resize', quitter, { signal }); // la grille dépend de la taille de l'écran
+  // La grille dépend de la largeur de l'écran. (Sur mobile, défiler change la hauteur : on l'ignore.)
+  addEventListener('resize', () => { if (Math.ceil(innerWidth / CELLULE) !== largeur) quitter(); }, { signal });
   document.addEventListener('visibilitychange', surVisibilite, { signal });
 
-  document.documentElement.classList.add('casse-site-actif');
   document.body.append(toile, barre);
   choisirOutil('marteau');
   boutons.marteau.focus();

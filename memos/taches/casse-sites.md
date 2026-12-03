@@ -17,6 +17,9 @@ Bouton « 🔨 Casser le musée » → mode démolition par-dessus la page :
 2. **Marteau** sur le sable ou sur un élément qui s'effrite → souffle / détache les particules proches.
 3. **Restaurer** (clic ou glisser comme un pinceau) : les particules touchées retournent à leur place ;
    l'élément réapparaît quand il est complet. **Tout réparer** remet tout. Échap / Quitter = tout réparé.
+4. **💥 Tout casser** : tous les blocs visibles à l'écran partent d'un coup, une seule onde depuis le centre.
+5. **Défilement libre** : les particules restent attachées à la page, le sol suit le bas de l'écran
+   (`definirSol`) ; le sable resté plus bas dans la page est figé jusqu'à ce qu'on y redescende.
 
 ## Principes
 - **Léger** : 0 dépendance, un `<canvas>`, module chargé au clic (`import()`), ~10 Ko JS + 1 Ko CSS.
@@ -40,6 +43,9 @@ Bouton « 🔨 Casser le musée » → mode démolition par-dessus la page :
   Physique : 3,3 ms/pas avec 60 000 particules en 1080p (bench Node). 38 tests, couverture 96,2 %.
 - 19:55 — chute accélérée pour aller aussi vite que la remise en place (the_brucelee) : GRAVITE 1,
   VITESSE_MAX 14, ONDE 0.05. Titre 1080p : tout au sol en 0,93 s (avant ~3 s), remise en place 0,57 s.
+- 20:10 — défilement libre (monde = toute la page, sol = bas de l'écran) + bouton « Tout casser ».
+  Optimisé : vol sans détection au-dessus du sable, sable stable sans hasard → 260 000 particules
+  (écran 1080p entier) : 5 ms/pas en moyenne (avant 35). 46 tests, couverture 97 %, build 11 Ko.
 
 ## Essayé / échoué
 - v1 en briques (8×4 cellules) : jugé moins joli que des particules directes → remplacé en v2.
@@ -53,5 +59,7 @@ Bouton « 🔨 Casser le musée » → mode démolition par-dessus la page :
 ## Pour la suite
 - Idées : massue (gros rayon), explosion, score / combo, sons (coupés par défaut), secousse d'écran,
   `prefers-reduced-motion` (chute instantanée ?), barre compacte sur mobile, toucher (pointer events).
-- Scroll bloqué pendant le mode (la grille = l'écran visible) ; redimensionner = quitter.
+- Mémoire : grille = toute la page (Int32, 4 o/cellule de 2 px) : page 1920×10 000 px ≈ 19 Mo.
+- Changer la largeur de la fenêtre = quitter (la hauteur peut changer : barre d'adresse mobile).
+- « Tout casser » sur un écran rempli de blocs opaques : les particules en trop (écran plein) rentrent chez elles.
 - Test local : `bac-a-sable.html` (non commité, exclu via `.git/info/exclude`).
