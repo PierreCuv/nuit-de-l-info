@@ -23,7 +23,7 @@ Fini quand : jouable au clavier (flèches + Espace), Pause, score en `aria-live`
 - route `#/casse-site` dans `src/router.js`
 
 ## Journal
-- 19:12 — #28 réservé, branche `defi-capgemini/casse-sites`, PR brouillon ouverte.
+- 19:12 — #28 réservé, branche `defi-capgemini/casse-sites`, PR brouillon #32 ouverte.
 
 ## Essayé / échoué
 - 
