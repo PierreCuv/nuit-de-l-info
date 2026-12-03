@@ -1,26 +1,43 @@
 // @vitest-environment happy-dom
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { monterChatbot, interrogerDetective } from './chatbot.js';
+import { monterChatbot, interrogerDetective, MESSAGE_HORS_LIGNE } from './chatbot.js';
+
+const repondre = (corps, status = 200) => ({ ok: status < 400, status, json: async () => corps });
+const question = (tour, texte = `Question ${tour + 1}`, peutConclure = tour >= 5) =>
+  repondre({ type: 'question', fini: false, tour, peutConclure, texte });
+const verdict = {
+  type: 'verdict', fini: true, tour: 5, verdict: 'humain', confiance: 86,
+  indices: ['Humour spontané', 'Détails concrets'], texte: 'Humain très probable, mais une IA bien entraînée…',
+};
+
+function corpsEnvoye(fetchMock, n) {
+  return JSON.parse(fetchMock.mock.calls[n][1].body);
+}
+
+function envoyer(texte) {
+  document.getElementById('detective-saisie').value = texte;
+  document.querySelector('.detective__formulaire').dispatchEvent(new Event('submit', { cancelable: true }));
+}
 
 describe('interrogerDetective', () => {
-  it('retourne la réponse du serveur quand /api/chat répond OK', async () => {
-    const fetchMock = vi.fn().mockResolvedValue({
-      ok: true,
-      json: async () => ({ message: 'Réponse LLM', soupcon: 64, termine: false, verdict: null, source: 'llm' }),
-    });
-    const res = await interrogerDetective([{ role: 'user', contenu: 'Salut' }], fetchMock, '/api/chat');
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(res.message).toBe('Réponse LLM');
-    expect(res.source).toBe('llm');
+  it('envoie le contrat { historique, message, finir } et renvoie la réponse du serveur', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(question(1, 'Et votre café ?'));
+    const res = await interrogerDetective({ historique: [], message: 'Salut', finir: false }, fetchMock, '/api/chat');
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/chat');
+    expect(corpsEnvoye(fetchMock, 0)).toEqual({ historique: [], message: 'Salut', finir: false });
+    expect(res).toEqual({ ok: true, donnees: expect.objectContaining({ texte: 'Et votre café ?' }) });
   });
 
-  it('bascule sur le moteur local si /api/chat échoue ou est absent', async () => {
-    const fetchEchec = vi.fn().mockRejectedValue(new Error('réseau coupé'));
-    const res1 = await interrogerDetective([{ role: 'user', contenu: 'Salut' }], fetchEchec);
-    expect(res1.source).toBe('simulation');
-
-    const res2 = await interrogerDetective([{ role: 'user', contenu: 'Salut' }], null);
-    expect(res2.source).toBe('simulation');
+  it('annonce clairement le mode hors-ligne (503, réseau coupé) et relaie les autres erreurs', async () => {
+    expect(await interrogerDetective({ historique: [] }, vi.fn().mockResolvedValue(repondre({ erreur: 'x' }, 503))))
+      .toEqual({ ok: false, erreur: MESSAGE_HORS_LIGNE });
+    expect(await interrogerDetective({ historique: [] }, vi.fn().mockRejectedValue(new Error('réseau'))))
+      .toEqual({ ok: false, erreur: MESSAGE_HORS_LIGNE });
+    expect(await interrogerDetective({ historique: [] }, vi.fn().mockResolvedValue(repondre({ erreur: 'Trop long.' }, 400))))
+      .toEqual({ ok: false, erreur: 'Trop long.' });
+    const pasJson = { ok: false, status: 500, json: async () => { throw new Error('html'); } };
+    expect(await interrogerDetective({ historique: [] }, vi.fn().mockResolvedValue(pasJson)))
+      .toEqual({ ok: false, erreur: MESSAGE_HORS_LIGNE });
   });
 });
 
@@ -29,22 +46,21 @@ describe('monterChatbot (UI accessible)', () => {
     document.body.innerHTML = '';
   });
 
-  it('monte le lanceur seul et crée la modale <dialog> à la demande au premier clic', () => {
-    const instance = monterChatbot(document.body);
-    expect(document.querySelector('.detective-lanceur')).not.toBeNull();
+  it('crée la modale à la demande, demande la 1re question et reste accessible', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(question(0, 'Bienvenue, visiteur.'));
+    const instance = monterChatbot(document.body, { fetchImpl: fetchMock });
     expect(document.querySelector('dialog')).toBeNull();
 
     instance.lanceur.click();
     const dialog = document.querySelector('dialog');
-    expect(dialog).not.toBeNull();
     expect(dialog.hasAttribute('open')).toBe(true);
     expect(instance.lanceur.getAttribute('aria-expanded')).toBe('true');
+    expect(corpsEnvoye(fetchMock, 0)).toEqual({ historique: [], message: '', finir: false });
+    await vi.waitFor(() => expect(document.querySelectorAll('.detective__bulle')).toHaveLength(1));
 
-    // Vérifie accessibilité de base
     const log = dialog.querySelector('[role="log"]');
     expect(log.getAttribute('aria-live')).toBe('polite');
-    const label = dialog.querySelector('label[for="detective-saisie"]');
-    expect(label).not.toBeNull();
+    expect(dialog.querySelector('label[for="detective-saisie"]')).not.toBeNull();
     expect(dialog.querySelector('.detective__quitter')).not.toBeNull();
 
     instance.detruire();
@@ -52,161 +68,139 @@ describe('monterChatbot (UI accessible)', () => {
     expect(document.querySelector('dialog')).toBeNull();
   });
 
-  it('affiche une erreur textuelle si on soumet un message vide et échappe le HTML via textContent', async () => {
-    const fetchMock = vi.fn().mockResolvedValue({
-      ok: true,
-      json: async () => ({
-        message: '<script>alert("xss")</script> Bien tenté !',
-        soupcon: 72,
-        termine: false,
-        verdict: null,
-        source: 'llm',
-      }),
-    });
-
+  it('refuse un message vide, échappe le HTML et ajoute les bulles sans recréer les anciennes', async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(question(0))
+      .mockResolvedValueOnce(question(1, '<script>alert("xss")</script> Bien tenté !'));
     const instance = monterChatbot(document.body, { fetchImpl: fetchMock });
     instance.ouvrir();
+    await vi.waitFor(() => expect(document.querySelectorAll('.detective__bulle')).toHaveLength(1));
+    const premiere = document.querySelector('.detective__bulle');
+
+    envoyer('   ');
+    expect(document.querySelector('.detective__erreur').textContent).toContain('Écrivez au moins');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
 
     const saisie = document.getElementById('detective-saisie');
-    const formulaire = document.querySelector('.detective__formulaire');
-    const erreur = document.querySelector('.detective__erreur');
-
-    // Message vide -> erreur accessible
-    formulaire.dispatchEvent(new Event('submit', { cancelable: true }));
-    expect(erreur.textContent).toContain('Écrivez au moins');
-    expect(fetchMock).not.toHaveBeenCalled();
-
-    // Message valide avec balises HTML -> rendu strictement en texte (zéro XSS)
     saisie.value = '<img src=x onerror=alert(1)> Bonjour';
     saisie.dispatchEvent(new Event('input'));
-    expect(document.querySelector('.detective__label-ligne span').textContent).toBe('36 / 600');
-
-    // Envoi par touche Entrée
+    expect(document.querySelector('.detective__label-ligne span').textContent).toBe('36 / 500');
     saisie.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', cancelable: true }));
-    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
     await vi.waitFor(() => expect(document.querySelectorAll('.detective__bulle')).toHaveLength(3));
 
+    expect(corpsEnvoye(fetchMock, 1)).toEqual({
+      historique: [{ role: 'gardien', texte: 'Question 1' }],
+      message: '<img src=x onerror=alert(1)> Bonjour',
+      finir: false,
+    });
     expect(document.querySelector('script')).toBeNull();
     expect(document.querySelector('img')).toBeNull();
-    expect(document.querySelectorAll('.detective__texte')[1].textContent).toBe('<img src=x onerror=alert(1)> Bonjour');
-    expect(document.querySelectorAll('.detective__texte')[2].textContent).toContain('Bien tenté');
-    expect(document.querySelector('.detective__jauge-texte').textContent).toContain('72 %');
-
+    const textes = document.querySelectorAll('.detective__texte');
+    expect(textes[1].textContent).toBe('<img src=x onerror=alert(1)> Bonjour');
+    expect(textes[2].textContent).toContain('Bien tenté');
+    // aria-live : la 1re bulle est toujours le même nœud (append, pas replaceChildren)
+    expect(document.querySelector('.detective__bulle')).toBe(premiere);
     instance.detruire();
   });
 
-  it('affiche le verdict argumenté à la fin et permet de recommencer ou quitter (bouton + Échap)', async () => {
-    let appel = 0;
-    const fetchMock = vi.fn().mockImplementation(async () => {
-      appel += 1;
-      if (appel < 5) {
-        return {
-          ok: true,
-          json: async () => ({
-            message: `Question ${appel + 1}`,
-            soupcon: 40,
-            termine: false,
-            verdict: null,
-            source: 'llm',
-          }),
-        };
-      }
-      return {
-        ok: true,
-        json: async () => ({
-          message: 'Mon verdict est prêt !',
-          soupcon: 25,
-          termine: true,
-          verdict: {
-            decision: 'HUMAIN',
-            confiance: 86,
-            resume: 'Humain très probable.',
-            indices: ['Humour spontané', 'Détails concrets'],
-            doute: 'Une IA bien entraînée aurait pu imiter ce ton.',
-          },
-          source: 'llm',
-        }),
-      };
-    });
-
+  it('affiche le mode hors-ligne au visiteur et lui rend son message', async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(question(0))
+      .mockResolvedValueOnce(repondre({ erreur: 'LLM non configuré' }, 503));
     const instance = monterChatbot(document.body, { fetchImpl: fetchMock });
     instance.ouvrir();
+    await vi.waitFor(() => expect(document.querySelectorAll('.detective__bulle')).toHaveLength(1));
 
-    const saisie = document.getElementById('detective-saisie');
-    const formulaire = document.querySelector('.detective__formulaire');
+    envoyer('Je suis bien humain');
+    await vi.waitFor(() => expect(document.querySelector('.detective__erreur').textContent).toBe(MESSAGE_HORS_LIGNE));
+    expect(document.getElementById('detective-saisie').value).toBe('Je suis bien humain');
+    expect(document.querySelectorAll('.detective__bulle')).toHaveLength(1);
+    instance.detruire();
+  });
+
+  it('propose « Demander le verdict » dès peutConclure, affiche le verdict et y met le focus', async () => {
+    let tour = 0;
+    const fetchMock = vi.fn().mockImplementation(async (_url, init) =>
+      (JSON.parse(init.body).finir ? repondre(verdict) : question(tour++)));
+    const instance = monterChatbot(document.body, { fetchImpl: fetchMock });
+    instance.ouvrir();
+    const conclure = document.querySelector('.detective__conclure');
+    await vi.waitFor(() => expect(document.querySelectorAll('.detective__bulle')).toHaveLength(1));
 
     for (let i = 1; i <= 5; i++) {
-      saisie.value = `Réponse humaine numéro ${i}`;
-      formulaire.dispatchEvent(new Event('submit', { cancelable: true }));
+      expect(conclure.hidden).toBe(true);
+      envoyer(`Réponse humaine numéro ${i}`);
       await vi.waitFor(() => expect(document.querySelectorAll('.detective__bulle')).toHaveLength(1 + i * 2));
     }
+    expect(conclure.hidden).toBe(false);
+    expect(document.querySelector('.detective__progression').textContent).toContain('Réponse 5');
 
+    conclure.click();
     await vi.waitFor(() => expect(document.querySelector('.detective__verdict')).not.toBeNull());
-    expect(document.querySelector('.detective__verdict-badge').textContent).toBe('Humain confirmé');
+    expect(corpsEnvoye(fetchMock, 6)).toMatchObject({ message: '', finir: true });
+    expect(corpsEnvoye(fetchMock, 6).historique).toHaveLength(11);
+    const badge = document.querySelector('.detective__verdict-badge');
+    expect(badge.textContent).toBe('Verdict : humain');
+    expect(document.activeElement).toBe(badge);
     expect(document.querySelector('.detective__verdict-confiance').textContent).toBe('Confiance : 86 %');
     expect(document.querySelectorAll('.detective__verdict-indices li')).toHaveLength(2);
-    expect(document.querySelector('.detective__verdict-doute').textContent).toContain('IA bien entraînée');
-    expect(formulaire.hidden).toBe(true);
+    expect(document.querySelector('.detective__formulaire').hidden).toBe(true);
 
-    // Recommencer réinitialise la partie
+    // Nouvel interrogatoire : partie neuve
     document.querySelector('.detective__recommencer').click();
     expect(document.querySelector('.detective__verdict')).toBeNull();
-    expect(formulaire.hidden).toBe(false);
-    expect(document.querySelectorAll('.detective__bulle')).toHaveLength(1);
+    await vi.waitFor(() => expect(document.querySelectorAll('.detective__bulle')).toHaveLength(1));
+    expect(document.querySelector('.detective__formulaire').hidden).toBe(false);
 
-    // Quitter via Échap (événement cancel) puis réouverture repart sur une partie neuve
+    // Échap ferme ; le bouton Quitter du verdict aussi
     const dialog = document.querySelector('dialog');
     dialog.dispatchEvent(new Event('cancel', { cancelable: true }));
     expect(dialog.hasAttribute('open')).toBe(false);
     expect(instance.lanceur.getAttribute('aria-expanded')).toBe('false');
-
-    instance.ouvrir();
-    expect(dialog.hasAttribute('open')).toBe(true);
-    expect(document.querySelectorAll('.detective__bulle')).toHaveLength(1);
-
-    // Quitter via le bouton Quitter
-    document.querySelector('.detective__quitter').click();
-    expect(dialog.hasAttribute('open')).toBe(false);
-
     instance.detruire();
   });
 
-  it('gère un départ pendant une requête en cours sans planter et supporte showModal/close natifs', async () => {
-    let resoudre;
-    const fetchLent = vi.fn().mockReturnValue(
-      new Promise((resolve) => {
-        resoudre = resolve;
-      }),
-    );
+  it('verdict sans indices ni libellé connu : affiche « indécis » sans liste', async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(question(0))
+      .mockResolvedValueOnce(repondre({ ...verdict, verdict: 'bizarre', indices: [] }));
+    const instance = monterChatbot(document.body, { fetchImpl: fetchMock });
+    instance.ouvrir();
+    await vi.waitFor(() => expect(document.querySelectorAll('.detective__bulle')).toHaveLength(1));
+    envoyer('8e réponse');
+    await vi.waitFor(() => expect(document.querySelector('.detective__verdict')).not.toBeNull());
+    expect(document.querySelector('.detective__verdict-badge').textContent).toBe('Verdict : indécis');
+    expect(document.querySelector('.detective__verdict-indices')).toBeNull();
+    document.querySelector('.detective__verdict .detective__quitter').click();
+    expect(document.querySelector('dialog').hasAttribute('open')).toBe(false);
+    instance.detruire();
+  });
 
-    const instance = monterChatbot(document.body, { fetchImpl: fetchLent });
-    // Fermer avant même d'ouvrir ne plante pas
-    instance.fermer();
-
+  it('ignore une réponse périmée arrivée après Quitter puis Rouvrir', async () => {
+    let resoudreLente;
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(question(0, 'Accueil partie 1'))
+      .mockReturnValueOnce(new Promise((r) => { resoudreLente = r; }))
+      .mockResolvedValueOnce(question(0, 'Accueil partie 2'));
+    const instance = monterChatbot(document.body, { fetchImpl: fetchMock });
+    instance.fermer(); // fermer avant d'ouvrir ne plante pas
     instance.ouvrir();
     const dialog = document.querySelector('dialog');
-    // Simule un navigateur avec showModal / close natifs
     dialog.showModal = vi.fn(() => dialog.setAttribute('open', ''));
     dialog.close = vi.fn(() => dialog.removeAttribute('open'));
+    await vi.waitFor(() => expect(document.querySelectorAll('.detective__bulle')).toHaveLength(1));
 
-    const saisie = document.getElementById('detective-saisie');
-    saisie.value = 'En attente…';
-    document.querySelector('.detective__formulaire').dispatchEvent(new Event('submit', { cancelable: true }));
-
-    // Quitte pendant que la requête est en vol
+    envoyer('Réponse lente');
     instance.fermer();
     expect(dialog.close).toHaveBeenCalledTimes(1);
-
-    // Résout la requête après fermeture -> ignorée proprement
-    resoudre({
-      ok: true,
-      json: async () => ({ message: 'Tardif', soupcon: 50, termine: false }),
-    });
-    await Promise.resolve();
-
-    // Réouverture via showModal
     instance.ouvrir();
     expect(dialog.showModal).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() => expect(document.querySelector('.detective__texte').textContent).toBe('Accueil partie 2'));
+
+    resoudreLente(question(1, 'REPONSE PERIMEE'));
+    await new Promise((r) => setTimeout(r, 0));
+    const textes = [...document.querySelectorAll('.detective__texte')].map((p) => p.textContent);
+    expect(textes).toEqual(['Accueil partie 2']);
     instance.detruire();
   });
 });

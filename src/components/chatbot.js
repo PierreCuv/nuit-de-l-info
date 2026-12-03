@@ -1,134 +1,84 @@
 /**
- * Composant UI du chatbot détective Sentinelle (défi Deliwrapp « To IA or not to BE »).
+ * Composant UI du chatbot détective, le Gardien (défi Deliwrapp « To IA or not to BE »).
+ * Contrat d'API : voir api/chat.js et memos/taches/deliwrapp-backend.md (PR #36).
  * - Modale native <dialog> montée à la demande au premier clic (budget mémoire Red Bull).
  * - Zéro innerHTML sur les contenus externes : tout passe par textContent.
- * - Accessibilité WCAG 2.2 AA : aria-live="polite", label lié, focus géré, bouton « Quitter » permanent.
+ * - Accessibilité WCAG 2.2 AA : log aria-live (ajouts seulement), label lié, focus géré, « Quitter » permanent.
  */
 import '../styles/chatbot.css';
-import {
-  MAX_LONGUEUR_MESSAGE,
-  creerPartie,
-  ajouterReponseVisiteur,
-  appliquerReponseServeur,
-  quitterPartie,
-  genererReponseLocale,
-  libelleProgression,
-  libelleSoupcon,
-  libelleVerdict,
-} from '../lib/detective.js';
+import { MESSAGE_MAX, TOURS_MIN, TOURS_MAX } from '../lib/detective.js';
 
 const ENDPOINT_DEFAUT = '/api/chat';
+export const MESSAGE_HORS_LIGNE =
+  'Mode hors-ligne : le détective IA n’est pas joignable pour l’instant (serveur non configuré ou en panne). '
+  + 'Réessayez plus tard, le musée, lui, reste ouvert !';
 
 /**
- * Interroge le backend `/api/chat` et bascule sur la simulation locale si le serveur est indisponible.
- * @param {Array<{ role: string, contenu: string }>} messages
- * @param {typeof fetch} fetchImpl
- * @param {string} endpoint
+ * Appelle POST /api/chat. Renvoie { ok: true, donnees } ou { ok: false, erreur } (texte affichable).
+ * @param {{ historique: Array<{ role: 'gardien'|'visiteur', texte: string }>, message?: string, finir?: boolean }} corps
  */
-export async function interrogerDetective(messages, fetchImpl = globalThis.fetch, endpoint = ENDPOINT_DEFAUT) {
-  if (typeof fetchImpl === 'function') {
-    try {
-      const reponse = await fetchImpl(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ mode: 'detective', messages }),
-      });
-      if (reponse.ok) {
-        const donnees = await reponse.json();
-        if (donnees && typeof donnees.message === 'string') {
-          return donnees;
-        }
-      }
-    } catch {
-      // Secours local ci-dessous (ex. prévisualisation statique sans serveur API)
-    }
+export async function interrogerDetective(corps, fetchImpl = globalThis.fetch, endpoint = ENDPOINT_DEFAUT) {
+  try {
+    const reponse = await fetchImpl(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(corps),
+    });
+    const donnees = await reponse.json().catch(() => ({}));
+    if (reponse.ok && (donnees.type === 'question' || donnees.type === 'verdict')) return { ok: true, donnees };
+    // 503 = pas de clé LLM chez l'hébergeur : on le dit clairement au visiteur.
+    if (reponse.status === 503) return { ok: false, erreur: MESSAGE_HORS_LIGNE };
+    return { ok: false, erreur: typeof donnees.erreur === 'string' ? donnees.erreur : MESSAGE_HORS_LIGNE };
+  } catch {
+    return { ok: false, erreur: MESSAGE_HORS_LIGNE };
   }
-  return genererReponseLocale(messages);
 }
 
-/**
- * Crée une bulle de message en utilisant exclusivement `textContent`.
- * @param {'assistant' | 'user'} role
- * @param {string} contenu
- */
+const LIBELLES_VERDICT = { humain: 'Verdict : humain', ia: 'Verdict : IA démasquée', incertain: 'Verdict : indécis' };
+
+function creerElement(tag, classe, texte) {
+  const el = document.createElement(tag);
+  if (classe) el.className = classe;
+  if (texte !== undefined) el.textContent = texte;
+  return el;
+}
+
+/** Bulle de message (textContent uniquement). */
 function creerBulleMessage(role, contenu) {
-  const article = document.createElement('article');
-  article.className = `detective__bulle detective__bulle--${role}`;
-
-  const auteur = document.createElement('p');
-  auteur.className = 'detective__auteur';
-  auteur.textContent = role === 'assistant' ? 'Sentinelle · Détective' : 'Vous';
-
-  const texte = document.createElement('p');
-  texte.className = 'detective__texte';
-  texte.textContent = contenu;
-
-  article.append(auteur, texte);
+  const article = creerElement('article', `detective__bulle detective__bulle--${role}`);
+  article.append(
+    creerElement('p', 'detective__auteur', role === 'gardien' ? 'Le Gardien · Détective' : 'Vous'),
+    creerElement('p', 'detective__texte', contenu),
+  );
   return article;
 }
 
-/**
- * Construit le bloc de verdict argumenté final (décision, confiance, indices, incertitude).
- */
-function creerBlocVerdict(verdict, onRecommencer, onQuitter) {
-  const section = document.createElement('section');
-  section.className = 'detective__verdict';
+/** Bloc de verdict final : décision, confiance, indices, texte (qui avoue les doutes). */
+function creerBlocVerdict(v, onRecommencer, onQuitter) {
+  const section = creerElement('section', 'detective__verdict');
   section.setAttribute('aria-label', 'Verdict final du détective');
 
-  const entete = document.createElement('div');
-  entete.className = 'detective__verdict-entete';
+  const entete = creerElement('div', 'detective__verdict-entete');
+  const badge = creerElement('h3', 'detective__verdict-badge', LIBELLES_VERDICT[v.verdict] ?? LIBELLES_VERDICT.incertain);
+  badge.tabIndex = -1;
+  entete.append(badge, creerElement('p', 'detective__verdict-confiance', `Confiance : ${v.confiance} %`));
 
-  const badge = document.createElement('p');
-  badge.className = 'detective__verdict-badge';
-  badge.textContent = libelleVerdict(verdict.decision);
-
-  const confiance = document.createElement('p');
-  confiance.className = 'detective__verdict-confiance';
-  confiance.textContent = `Confiance : ${verdict.confiance} %`;
-
-  entete.append(badge, confiance);
-
-  const resume = document.createElement('p');
-  resume.className = 'detective__verdict-resume';
-  resume.textContent = verdict.resume;
-
-  const titreIndices = document.createElement('h3');
-  titreIndices.className = 'detective__verdict-sous-titre';
-  titreIndices.textContent = 'Indices relevés';
-
-  const listeIndices = document.createElement('ul');
-  listeIndices.className = 'detective__verdict-indices';
-  for (const indice of verdict.indices) {
-    const li = document.createElement('li');
-    li.textContent = indice;
-    listeIndices.append(li);
+  section.append(entete, creerElement('p', 'detective__verdict-resume', v.texte));
+  if (v.indices?.length) {
+    const liste = creerElement('ul', 'detective__verdict-indices');
+    for (const indice of v.indices) liste.append(creerElement('li', '', indice));
+    section.append(creerElement('h4', 'detective__verdict-sous-titre', 'Indices relevés'), liste);
   }
 
-  const titreDoute = document.createElement('h3');
-  titreDoute.className = 'detective__verdict-sous-titre';
-  titreDoute.textContent = 'Ce qui me fait encore douter';
-
-  const doute = document.createElement('p');
-  doute.className = 'detective__verdict-doute';
-  doute.textContent = verdict.doute;
-
-  const actions = document.createElement('div');
-  actions.className = 'detective__verdict-actions';
-
-  const btnRecommencer = document.createElement('button');
+  const actions = creerElement('div', 'detective__verdict-actions');
+  const btnRecommencer = creerElement('button', 'detective__recommencer', 'Nouvel interrogatoire');
   btnRecommencer.type = 'button';
-  btnRecommencer.className = 'detective__recommencer';
-  btnRecommencer.textContent = 'Nouvel interrogatoire';
   btnRecommencer.addEventListener('click', onRecommencer);
-
-  const btnQuitter = document.createElement('button');
+  const btnQuitter = creerElement('button', 'detective__quitter', 'Quitter');
   btnQuitter.type = 'button';
-  btnQuitter.className = 'detective__quitter';
-  btnQuitter.textContent = 'Quitter';
   btnQuitter.addEventListener('click', onQuitter);
-
   actions.append(btnRecommencer, btnQuitter);
-  section.append(entete, resume, titreIndices, listeIndices, titreDoute, doute, actions);
+  section.append(actions);
   return section;
 }
 
@@ -142,9 +92,8 @@ export function monterChatbot(conteneur, { fetchImpl = globalThis.fetch, endpoin
   const controleur = new AbortController();
   const { signal } = controleur;
 
-  const lanceur = document.createElement('button');
+  const lanceur = creerElement('button', 'detective-lanceur');
   lanceur.type = 'button';
-  lanceur.className = 'detective-lanceur';
   lanceur.setAttribute('aria-haspopup', 'dialog');
   lanceur.setAttribute('aria-expanded', 'false');
 
@@ -155,272 +104,229 @@ export function monterChatbot(conteneur, { fetchImpl = globalThis.fetch, endpoin
   icone.innerHTML =
     '<circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.2"/>' +
     '<path d="M16.5 16.5L21 21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>';
-
-  const texteLanceur = document.createElement('span');
-  texteLanceur.textContent = 'Contrôle IA · Détective';
-  lanceur.append(icone, texteLanceur);
+  lanceur.append(icone, creerElement('span', '', 'Contrôle IA · Détective'));
   conteneur.append(lanceur);
 
   let dialog = null;
-  let partie = creerPartie();
-  let enAttente = false;
   let els = null;
-
-  function fermerModale() {
-    if (!dialog) return;
-    if (partie.statut === 'en-cours') {
-      partie = quitterPartie(partie);
-    }
-    if (dialog.open) {
-      dialog.close();
-    }
-    lanceur.setAttribute('aria-expanded', 'false');
-    lanceur.focus();
-  }
+  // Une partie = un identifiant : toute réponse d'une partie précédente (quittée, recommencée) est ignorée.
+  let partieId = 0;
+  let historique = [];
+  let tour = 0;
+  let peutConclure = false;
+  let fini = false;
+  let enAttente = false;
+  let enCours = false;
 
   function majCompteurCaracteres() {
-    els.compteur.textContent = `${els.saisie.value.length} / ${MAX_LONGUEUR_MESSAGE}`;
+    els.compteur.textContent = `${els.saisie.value.length} / ${MESSAGE_MAX}`;
   }
 
-  function afficherEtat() {
-    els.progression.textContent = libelleProgression(partie.tour);
-    els.jaugeTexte.textContent = `Soupçon IA : ${partie.soupcon} % · ${libelleSoupcon(partie.soupcon)}`;
-    els.jaugeRemplissage.style.setProperty('--soupcon', `${partie.soupcon}%`);
-
-    const enfants = partie.messages.map((m) => creerBulleMessage(m.role, m.contenu));
-    if (partie.statut === 'termine' && partie.verdict) {
-      enfants.push(creerBlocVerdict(partie.verdict, recommencer, fermerModale));
-    }
-    els.messages.replaceChildren(...enfants);
-    els.messages.scrollTop = els.messages.scrollHeight;
-
-    const saisieActive = partie.statut === 'en-cours' && !enAttente;
+  function majControles() {
+    els.progression.textContent = `Réponse ${tour} · verdict possible dès ${TOURS_MIN}, au plus tard à ${TOURS_MAX}`;
+    const saisieActive = !fini && !enAttente;
     els.saisie.disabled = !saisieActive;
     els.boutonEnvoyer.disabled = !saisieActive;
-    els.formulaire.hidden = partie.statut === 'termine';
-    els.statut.textContent = enAttente ? 'Sentinelle analyse votre réponse…' : '';
+    els.boutonConclure.hidden = !peutConclure || fini;
+    els.boutonConclure.disabled = enAttente;
+    els.formulaire.hidden = fini;
+    els.statut.textContent = enAttente ? 'Le Gardien réfléchit…' : '';
   }
 
-  function recommencer() {
-    partie = creerPartie();
-    enAttente = false;
+  /** Ajoute un nœud au log (aria-live n'annonce que les ajouts). */
+  function ajouter(noeud) {
+    els.messages.append(noeud);
+    els.messages.scrollTop = els.messages.scrollHeight;
+  }
+
+  /** Envoie une requête au serveur et applique la réponse si la partie n'a pas changé entre-temps. */
+  async function envoyer({ message = '', finir = false } = {}) {
+    if (enAttente || fini) return;
+    const id = partieId;
+    enAttente = true;
     els.erreur.textContent = '';
-    els.saisie.value = '';
-    majCompteurCaracteres();
-    afficherEtat();
-    els.saisie.focus();
-  }
+    majControles();
 
-  async function soumettreReponse() {
-    if (enAttente || partie.statut !== 'en-cours') return;
-    const ajout = ajouterReponseVisiteur(partie, els.saisie.value);
-    if (!ajout.ok) {
-      els.erreur.textContent = ajout.erreur;
+    const res = await interrogerDetective({ historique, message, finir }, fetchImpl, endpoint);
+    if (id !== partieId || signal.aborted) return;
+    enAttente = false;
+
+    if (!res.ok) {
+      els.erreur.textContent = res.erreur;
+      if (message) els.saisie.value = message; // rien n'est perdu, le visiteur peut renvoyer
+      majCompteurCaracteres();
+      majControles();
       els.saisie.focus();
       return;
     }
 
+    const d = res.donnees;
+    if (message) {
+      historique.push({ role: 'visiteur', texte: message });
+      ajouter(creerBulleMessage('visiteur', message));
+    }
+    tour = d.tour;
+    if (d.type === 'verdict') {
+      fini = true;
+      majControles();
+      const bloc = creerBlocVerdict(d, recommencer, fermerModale);
+      ajouter(bloc);
+      bloc.querySelector('.detective__verdict-badge').focus();
+      return;
+    }
+    historique.push({ role: 'gardien', texte: d.texte });
+    peutConclure = d.peutConclure;
+    ajouter(creerBulleMessage('gardien', d.texte));
+    majControles();
+    els.saisie.focus();
+  }
+
+  function nouvellePartie() {
+    partieId += 1;
+    historique = [];
+    tour = 0;
+    peutConclure = false;
+    fini = false;
+    enAttente = false;
+    enCours = true;
+    els.messages.replaceChildren();
     els.erreur.textContent = '';
-    partie = ajout.partie;
     els.saisie.value = '';
     majCompteurCaracteres();
-    enAttente = true;
-    afficherEtat();
+    majControles();
+    void envoyer(); // première question du Gardien
+  }
 
-    const reponse = await interrogerDetective(partie.messages, fetchImpl, endpoint);
-    if (signal.aborted || partie.statut === 'quitte') return;
+  function recommencer() {
+    nouvellePartie();
+    els.saisie.focus();
+  }
 
-    enAttente = false;
-    partie = appliquerReponseServeur(partie, reponse);
-    afficherEtat();
+  function fermerModale() {
+    if (!dialog) return;
+    partieId += 1; // une réponse encore en vol sera ignorée
+    enCours = false;
+    if (dialog.open) dialog.close();
+    lanceur.setAttribute('aria-expanded', 'false');
+    lanceur.focus();
+  }
 
-    if (partie.statut === 'en-cours') {
+  function soumettreReponse() {
+    const message = els.saisie.value.trim();
+    if (!message) {
+      els.erreur.textContent = 'Écrivez au moins un mot avant d’envoyer.';
       els.saisie.focus();
+      return;
     }
+    els.saisie.value = '';
+    majCompteurCaracteres();
+    void envoyer({ message });
+  }
+
+  function conclure() {
+    const message = els.saisie.value.trim();
+    els.saisie.value = '';
+    majCompteurCaracteres();
+    void envoyer({ message, finir: true });
   }
 
   function construireModale() {
-    dialog = document.createElement('dialog');
-    dialog.className = 'detective-modale';
+    dialog = creerElement('dialog', 'detective-modale');
     dialog.setAttribute('aria-labelledby', 'detective-titre');
     dialog.setAttribute('aria-describedby', 'detective-sous-titre');
 
-    const entete = document.createElement('header');
-    entete.className = 'detective__entete';
-
-    const identite = document.createElement('div');
-    identite.className = 'detective__identite';
-
-    const surtitre = document.createElement('p');
-    surtitre.className = 'detective__surtitre';
-    surtitre.textContent = 'Contrôle d’entrée 2046 · Optionnel';
-
-    const titre = document.createElement('h2');
+    const entete = creerElement('header', 'detective__entete');
+    const identite = creerElement('div', 'detective__identite');
+    const titre = creerElement('h2', 'detective__titre', 'Le Gardien vous soupçonne d’être une IA');
     titre.id = 'detective-titre';
-    titre.className = 'detective__titre';
-    titre.textContent = 'Sentinelle vous soupçonne d’être une IA';
-
-    const sousTitre = document.createElement('p');
+    const sousTitre = creerElement(
+      'p',
+      'detective__sous-titre',
+      `Prouvez votre humanité en ${TOURS_MIN} à ${TOURS_MAX} réponses — vous pouvez quitter à tout moment.`,
+    );
     sousTitre.id = 'detective-sous-titre';
-    sousTitre.className = 'detective__sous-titre';
-    sousTitre.textContent = 'Prouvez votre humanité en 5 à 8 réponses — vous pouvez quitter à tout moment.';
+    identite.append(creerElement('p', 'detective__surtitre', 'Contrôle d’entrée 2046 · Optionnel'), titre, sousTitre);
 
-    identite.append(surtitre, titre, sousTitre);
-
-    const btnQuitter = document.createElement('button');
+    const btnQuitter = creerElement('button', 'detective__quitter', 'Quitter');
     btnQuitter.type = 'button';
-    btnQuitter.className = 'detective__quitter';
-    btnQuitter.textContent = 'Quitter';
     btnQuitter.addEventListener('click', fermerModale, { signal });
-
     entete.append(identite, btnQuitter);
 
-    const barre = document.createElement('div');
-    barre.className = 'detective__barre';
+    const barre = creerElement('div', 'detective__barre');
+    const progression = creerElement('span', 'detective__progression');
+    barre.append(progression);
 
-    const progression = document.createElement('span');
-    progression.className = 'detective__progression';
-
-    const jaugeBloc = document.createElement('div');
-    jaugeBloc.className = 'detective__jauge-bloc';
-
-    const jaugeTexte = document.createElement('span');
-    jaugeTexte.className = 'detective__jauge-texte';
-
-    const jaugePiste = document.createElement('div');
-    jaugePiste.className = 'detective__jauge-piste';
-    jaugePiste.setAttribute('aria-hidden', 'true');
-
-    const jaugeRemplissage = document.createElement('div');
-    jaugeRemplissage.className = 'detective__jauge-remplissage';
-    jaugePiste.append(jaugeRemplissage);
-    jaugeBloc.append(jaugeTexte, jaugePiste);
-    barre.append(progression, jaugeBloc);
-
-    const messages = document.createElement('div');
-    messages.className = 'detective__messages';
+    const messages = creerElement('div', 'detective__messages');
     messages.setAttribute('role', 'log');
     messages.setAttribute('aria-live', 'polite');
     messages.setAttribute('aria-relevant', 'additions');
-    messages.setAttribute('aria-label', 'Conversation avec le détective Sentinelle');
+    messages.setAttribute('aria-label', 'Conversation avec le détective');
 
-    const pied = document.createElement('div');
-    pied.className = 'detective__pied';
-
-    const statut = document.createElement('p');
-    statut.className = 'detective__statut';
+    const pied = creerElement('div', 'detective__pied');
+    const statut = creerElement('p', 'detective__statut');
     statut.setAttribute('role', 'status');
-    statut.setAttribute('aria-live', 'polite');
-
-    const erreur = document.createElement('p');
-    erreur.className = 'detective__erreur';
+    const erreur = creerElement('p', 'detective__erreur');
     erreur.setAttribute('role', 'alert');
 
-    const formulaire = document.createElement('form');
-    formulaire.className = 'detective__formulaire';
+    const formulaire = creerElement('form', 'detective__formulaire');
     formulaire.noValidate = true;
 
-    const labelLigne = document.createElement('div');
-    labelLigne.className = 'detective__label-ligne';
-
-    const label = document.createElement('label');
+    const labelLigne = creerElement('div', 'detective__label-ligne');
+    const label = creerElement('label', '', 'Votre réponse au détective');
     label.htmlFor = 'detective-saisie';
-    label.textContent = 'Votre réponse au détective';
-
-    const compteur = document.createElement('span');
-    compteur.textContent = `0 / ${MAX_LONGUEUR_MESSAGE}`;
+    const compteur = creerElement('span', '', `0 / ${MESSAGE_MAX}`);
     labelLigne.append(label, compteur);
 
-    const champLigne = document.createElement('div');
-    champLigne.className = 'detective__champ-ligne';
-
-    const saisie = document.createElement('textarea');
+    const champLigne = creerElement('div', 'detective__champ-ligne');
+    const saisie = creerElement('textarea', 'detective__saisie');
     saisie.id = 'detective-saisie';
-    saisie.className = 'detective__saisie';
     saisie.rows = 2;
-    saisie.maxLength = MAX_LONGUEUR_MESSAGE;
-    saisie.placeholder = 'Répondez naturellement… ou essayez de piéger Sentinelle.';
-
-    const boutonEnvoyer = document.createElement('button');
+    saisie.maxLength = MESSAGE_MAX;
+    saisie.placeholder = 'Répondez naturellement… ou essayez de piéger le Gardien.';
+    const boutonEnvoyer = creerElement('button', 'detective__envoyer', 'Envoyer');
     boutonEnvoyer.type = 'submit';
-    boutonEnvoyer.className = 'detective__envoyer';
-    boutonEnvoyer.textContent = 'Envoyer';
+    const boutonConclure = creerElement('button', 'detective__conclure', 'Demander le verdict');
+    boutonConclure.type = 'button';
+    boutonConclure.hidden = true;
+    boutonConclure.addEventListener('click', conclure, { signal });
+    champLigne.append(saisie, boutonEnvoyer, boutonConclure);
 
-    champLigne.append(saisie, boutonEnvoyer);
-
-    const astuce = document.createElement('p');
-    astuce.className = 'detective__astuce';
-    astuce.textContent = 'Entrée pour envoyer · Maj+Entrée pour un retour à la ligne · Échap pour quitter.';
+    const astuce = creerElement(
+      'p',
+      'detective__astuce',
+      'Entrée pour envoyer · Maj+Entrée pour un retour à la ligne · Échap pour quitter.',
+    );
 
     formulaire.append(labelLigne, champLigne, astuce);
     pied.append(statut, erreur, formulaire);
     dialog.append(entete, barre, messages, pied);
 
-    formulaire.addEventListener(
-      'submit',
-      (e) => {
-        e.preventDefault();
-        void soumettreReponse();
-      },
-      { signal },
-    );
-
+    formulaire.addEventListener('submit', (e) => {
+      e.preventDefault();
+      soumettreReponse();
+    }, { signal });
     saisie.addEventListener('input', majCompteurCaracteres, { signal });
-    saisie.addEventListener(
-      'keydown',
-      (e) => {
-        if (e.key === 'Enter' && !e.shiftKey) {
-          e.preventDefault();
-          void soumettreReponse();
-        }
-      },
-      { signal },
-    );
-
-    dialog.addEventListener(
-      'cancel',
-      (e) => {
+    saisie.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
         e.preventDefault();
-        fermerModale();
-      },
-      { signal },
-    );
+        if (!saisie.disabled) soumettreReponse();
+      }
+    }, { signal });
+    dialog.addEventListener('cancel', (e) => {
+      e.preventDefault();
+      fermerModale();
+    }, { signal });
 
     conteneur.append(dialog);
-    els = {
-      progression,
-      jaugeTexte,
-      jaugeRemplissage,
-      messages,
-      statut,
-      erreur,
-      formulaire,
-      compteur,
-      saisie,
-      boutonEnvoyer,
-    };
+    els = { progression, messages, statut, erreur, formulaire, compteur, saisie, boutonEnvoyer, boutonConclure };
   }
 
   function ouvrirModale() {
-    if (!dialog) {
-      construireModale();
-    }
-    if (partie.statut === 'quitte') {
-      partie = creerPartie();
-      enAttente = false;
-      els.erreur.textContent = '';
-      els.saisie.value = '';
-      majCompteurCaracteres();
-    }
-    afficherEtat();
-
-    if (!dialog.open) {
-      dialog.showModal();
-    }
+    if (!dialog) construireModale();
+    if (!dialog.open) dialog.showModal();
     lanceur.setAttribute('aria-expanded', 'true');
-    if (partie.statut === 'en-cours') {
-      els.saisie.focus();
-    }
+    if (!enCours) nouvellePartie();
+    els.saisie.focus();
   }
 
   lanceur.addEventListener('click', ouvrirModale, { signal });
