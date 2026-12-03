@@ -19,7 +19,7 @@ Défis partenaires relevés dans le musée : CGI, Capgemini, Red Bull, Deliwrapp
 4. [Accessibilité](#accessibilité)
 5. [Défis partenaires](#défis-partenaires) : [CGI](#cgi--all-in-sur-lexpérience-utilisateur) ·
    [Capgemini](#capgemini--casse-site) · [Red Bull](#red-bull--prends-tes-ailes-) ·
-   [Deliwrapp](#deliwrapp--to-ia-or-not-to-be) · [CESI (mascotte)](#cesi--mascotte-dinterface-pete)
+   [Deliwrapp](#deliwrapp--to-ia-or-not-to-be) · [CESI (mascotte)](#cesi--mascotte-dinterface-pit)
 6. [Équipe et méthode](#équipe-et-méthode)
 7. [Licences et crédits](#licences-et-crédits)
 
@@ -37,7 +37,7 @@ Tout se passe sur une seule page.
 | **Version « Facile à lire » (FALC)** de certaines œuvres (2026, 2031, 2038). | Bouton dépliable « Facile à lire » sous le texte de la carte. |
 | **Le casino du croupier** (défi CGI) : roulette, blackjack, machine à sous, boutique de boosters, classeur de 21 cartes. | Cliquer **5 fois le guide** en bas de page (pied de page). |
 | **Le Gardien détective** (défi Deliwrapp) : chatbot IA qui vous soupçonne d'être une IA. | Bouton **« Contrôle IA · Détective »** en bas à droite de l'écran. |
-| **Pete, la mascotte** (défi CESI) : guide qui réagit à la visite (accueil, sieste, erreur, réussite). | En bas à gauche de l'écran ; réductible, muet, réglable. |
+| **Pit, la mascotte** (défi CESI) : guide qui réagit à la visite (accueil, sieste, erreur, réussite). | En bas à gauche de l'écran ; réductible, muet, réglable. |
 | **Casse-site** (défi Capgemini) : casse-briques détourné où la brique, c'est le musée. Au marteau, chaque élément se désintègre en particules qui retombent en sable ; une baguette les remet en place. | Bouton **« Casser le musée »** dans la nav en haut, ou **« Casser »** en haut à gauche de chaque fenêtre (casino…). |
 
 Le contenu daté **après 2026 est de la fiction assumée** : chaque carte concernée porte le badge « Fiction »,
@@ -251,10 +251,10 @@ humains. Il pose ses questions, rebondit sur chaque réponse, puis rend son verd
 Testé avec un LLM simulé (`api/chat.test.js`, `src/lib/detective.test.js`, `src/components/chatbot.test.js`).
 **Fournisseur LLM :** offre gratuite de Groq (`llama-3.3-70b-versatile`), secours Gemini (décision `memos/decisions/0006-llm-gratuit.md`). **À compléter :** clé configurée sur Vercel (issue #7) ; sans elle, le chatbot en ligne affiche « Mode hors-ligne » et le croupier ses phrases de repli.
 
-### CESI · Mascotte d'interface (Pete)
-**Où :** en bas à gauche de l'écran, dès l'arrivée sur le musée (pastille « Pete » quand il est réduit) ; ses **Réglages** permettent de déclencher chaque situation pour la démo.
+### CESI · Mascotte d'interface (Pit)
+**Où :** en bas à gauche de l'écran, dès l'arrivée sur le musée (pastille « Pit » quand il est réduit) ; ses **Réglages** permettent de déclencher chaque situation pour la démo.
 
-**Pete** est le guide temporel interactif du musée, construit autour du composant [`src/components/avatar.js`](src/components/avatar.js) et des 5 illustrations de `public/avatars/`. Il vit en bas à gauche de l'écran (pour ne pas gêner le Gardien Détective en bas à droite ni la barre de progression). Code : `src/components/mascotte.js`, `src/lib/mascotte.js`, `src/styles/mascotte.css`, tests `tests/mascotte.test.js`.
+**Pit** est le guide temporel interactif du musée, construit autour du composant [`src/components/avatar.js`](src/components/avatar.js) et des 5 illustrations de `public/avatars/`. Il vit en bas à gauche de l'écran (pour ne pas gêner le Gardien Détective en bas à droite ni la barre de progression). Code : `src/components/mascotte.js`, `src/lib/mascotte.js`, `src/styles/mascotte.css`, tests `tests/mascotte.test.js`.
 
 #### Mapping des 5 poses
 - `pose-photo` : accueil, navigation normale dans le musée et changement de section.
@@ -264,18 +264,18 @@ Testé avec un LLM simulé (`api/chat.test.js`, `src/lib/detective.test.js`, `sr
 - `muscu` : réussite d'une action (atteinte de la fin de la frise 2046, validation d'un formulaire, événement `musée:reussite`).
 
 #### Reproduire rapidement les 4 situations lors de la démo jury
-1. **Arrivée / Navigation :** ouvrir le site (Pete accueille en `pose-photo`), puis naviguer sur la frise (clic ou touches `←` / `→` sur les cartes) ou cliquer sur **« Aller à l'étape suivante »** / **« Résumer cette époque »**.
+1. **Arrivée / Navigation :** ouvrir le site (Pit accueille en `pose-photo`), puis naviguer sur la frise (clic ou touches `←` / `→` sur les cartes) ou cliquer sur **« Aller à l'étape suivante »** / **« Résumer cette époque »**.
 2. **Inactivité (30 s) :** attendre 30 secondes sans bouger ni taper — ou cliquer sur **Réglages → « Tester sieste (30 s) »** pour la démo rapide (`ronfle`).
 3. **Erreur / Blocage :** naviguer vers une ancre inconnue (ex. `#introuvable`), soumettre un formulaire invalide/vide (ex. dans le chatbot), cliquer frénétiquement 5 fois sur un élément, ou cliquer sur **Réglages → « Tester alerte erreur »** (`canette` + bouton *« Corriger / Focus sur le champ »*).
 4. **Réussite d'une action :** atteindre la carte **2046** en bas de la frise (ou envoyer `window.dispatchEvent(new CustomEvent('musée:reussite', { detail: { message: 'Bravo !' } }))`) (`muscu`).
 
-Les autres modules (Casino CGI, Casse-site Capgemini, Chatbot Deliwrapp) peuvent aussi solliciter Pete via `notifierMascotte(type, detail)` ou les `CustomEvent` `musée:erreur` / `musée:reussite`.
+Les autres modules (Casino CGI, Casse-site Capgemini, Chatbot Deliwrapp) peuvent aussi solliciter Pit via `notifierMascotte(type, detail)` ou les `CustomEvent` `musée:erreur` / `musée:reussite`.
 
 #### Contrôle utilisateur, persistance & bonus « Mode Clippy »
-- **Réduire / Faire taire / Rappeler :** bouton **Réduire** (ou touche `Échap`) pour replier Pete en pastille discrète (`aria-expanded="false"`), bouton **Faire taire** pour le mode muet, et la pastille **Pete** en bas à gauche permet de le rappeler à tout moment.
-- **Curseur d'intrusion (*Silencieuse ↔ Bavarde*) :** dans **Réglages**, le curseur à 4 paliers (*Silencieuse*, *Discrète*, *Équilibrée*, *Bavarde*) règle la fréquence des interventions. En *Discrète*, Pete n'ouvre pas sa bulle tout seul et affiche un badge numéroté sur la pastille.
+- **Réduire / Faire taire / Rappeler :** bouton **Réduire** (ou touche `Échap`) pour replier Pit en pastille discrète (`aria-expanded="false"`), bouton **Faire taire** pour le mode muet, et la pastille **Pit** en bas à gauche permet de le rappeler à tout moment.
+- **Curseur d'intrusion (*Silencieuse ↔ Bavarde*) :** dans **Réglages**, le curseur à 4 paliers (*Silencieuse*, *Discrète*, *Équilibrée*, *Bavarde*) règle la fréquence des interventions. En *Discrète*, Pit n'ouvre pas sa bulle tout seul et affiche un badge numéroté sur la pastille.
 - **Persistance :** l'état réduit/ouvert, le palier d'intrusion et le Mode Clippy sont sauvegardés dans `localStorage` (`musee2046_pete_prefs`) et restaurés au rechargement de la page (`F5`).
-- **Bonus « Mode Clippy (1997) » :** dans **Réglages**, cocher **« Mode Clippy (1997) — insistant et parodique »** passe Pete en `croupier` avec répliques parodiques et boutons *« Oui, aide-moi Pete »* / *« Non, laisse-moi tranquille »*.
+- **Bonus « Mode Clippy (1997) » :** dans **Réglages**, cocher **« Mode Clippy (1997) — insistant et parodique »** passe Pit en `croupier` avec répliques parodiques et boutons *« Oui, aide-moi Pit »* / *« Non, laisse-moi tranquille »*.
 
 ---
 

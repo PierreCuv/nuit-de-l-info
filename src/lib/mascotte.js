@@ -1,5 +1,5 @@
 /**
- * Logique pure de « Pete », la mascotte interactive du Musée (Défi CESI).
+ * Logique pure de « Pit », la mascotte interactive du Musée (Défi CESI).
  * Aucune dépendance au DOM : machine à états, sélection de pose, niveaux d'intrusion,
  * mode Clippy, calcul d'inactivité et persistance localStorage.
  */
@@ -146,10 +146,10 @@ export function construireReaction(situation, detail = {}, { modeClippy = false,
     return {
       situation: 'clippy',
       pose: 'croupier',
-      titre: 'Pete · Mode Clippy (1997)',
+      titre: 'Pit · Mode Clippy (1997)',
       message: detail.message || replique,
       prioritaire: true,
-      actionPrincipale: { type: 'clippy_oui', label: 'Oui, aide-moi Pete' },
+      actionPrincipale: { type: 'clippy_oui', label: 'Oui, aide-moi Pit' },
       actionSecondaire: { type: 'clippy_non', label: 'Non, laisse-moi tranquille' },
     };
   }
@@ -226,7 +226,7 @@ export function construireReaction(situation, detail = {}, { modeClippy = false,
       return {
         situation,
         pose,
-        titre: 'Conseil du guide Pete',
+        titre: 'Conseil du guide Pit',
         message: detail.message || astuce,
         prioritaire: false,
         actionPrincipale: { type: 'resumer_epoque', label: 'Résumer cette époque' },
@@ -269,7 +269,7 @@ export function construireReaction(situation, detail = {}, { modeClippy = false,
       return {
         situation: 'accueil',
         pose,
-        titre: 'Salut, moi c’est Pete !',
+        titre: 'Salut, moi c’est Pit !',
         message:
           detail.message
           || 'Guide temporel du musée (2026 → 2046). Je veille sur vos souvenirs du futur — réglez mon bavardage quand vous voulez !',
@@ -281,7 +281,7 @@ export function construireReaction(situation, detail = {}, { modeClippy = false,
 }
 
 /**
- * Crée une machine à états pure pour Pete.
+ * Crée une machine à états pure pour Pit.
  * Gère les préférences, l'ouverture/réduction, le badge discret, le cooldown anti-spam et le mode Clippy.
  */
 export function creerEtatMascotte(prefsInitiales = PREFS_DEFAUT) {
@@ -360,7 +360,7 @@ export function creerEtatMascotte(prefsInitiales = PREFS_DEFAUT) {
       return { affiche: false, annonce: false, etat: snapshot() };
     }
 
-    // Sinon (Équilibré, Bavarde, Mode Clippy ou action forcée), Pete ouvre sa bulle.
+    // Sinon (Équilibré, Bavarde, Mode Clippy ou action forcée), Pit ouvre sa bulle.
     prefs = { ...prefs, reduit: false };
     badge = false;
     return { affiche: true, annonce: true, etat: snapshot() };

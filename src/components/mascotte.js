@@ -1,5 +1,5 @@
 /**
- * Composant UI de « Pete », la mascotte interactive du Musée (Défi CESI).
+ * Composant UI de « Pit », la mascotte interactive du Musée (Défi CESI).
  * - Réutilise `creerAvatar` (src/components/avatar.js) et les 5 poses de `public/avatars/`.
  * - Zéro `innerHTML` : tout texte passe par `textContent`.
  * - Accessibilité WCAG 2.2 AA : clavier (Tab, Entrée, Échap), `aria-live="polite"` non-spam,
@@ -29,7 +29,7 @@ export const EVENEMENTS_MASCOTTE = Object.freeze({
 
 /**
  * Bus d'événements ouvert pour permettre aux autres modules (Casino, Casse-site, Chatbot)
- * de solliciter Pete sans couplage fort.
+ * de solliciter Pit sans couplage fort.
  * @param {string} type 'accueil'|'navigation'|'inactivite'|'astuce'|'erreur'|'reussite'|'fin_frise'|'clippy'
  * @param {Record<string, unknown>} [detail]
  * @param {EventTarget} [cible]
@@ -84,7 +84,7 @@ function lireInfosCarte(carte) {
 }
 
 /**
- * Monte la mascotte Pete dans `conteneur`.
+ * Monte la mascotte Pit dans `conteneur`.
  * @param {HTMLElement} [conteneur]
  * @param {{ frise?: HTMLElement|null, stockage?: Storage, delaiInactivite?: number, now?: () => number }} [options]
  */
@@ -117,12 +117,12 @@ export function monterMascotte(
   // --- Construction du DOM (zéro innerHTML) ---
   const racine = creerEl('aside', {
     class: 'mascotte',
-    'aria-label': 'Pete, mascotte interactive du musée',
+    'aria-label': 'Pit, mascotte interactive du musée',
   });
 
   const avatarPastille = creerEl('span', { class: 'mascotte__pastille-avatar', 'aria-hidden': 'true' });
   const badgeNotif = creerEl('span', { class: 'mascotte__badge', hidden: true, text: '!' });
-  const textePastille = creerEl('span', { class: 'mascotte__pastille-texte', text: 'Pete' });
+  const textePastille = creerEl('span', { class: 'mascotte__pastille-texte', text: 'Pit' });
   const pastille = creerEl(
     'button',
     {
@@ -130,7 +130,7 @@ export function monterMascotte(
       class: 'mascotte__pastille',
       'aria-expanded': 'false',
       'aria-controls': 'mascotte-panneau',
-      'aria-label': 'Rappeler Pete, la mascotte du musée',
+      'aria-label': 'Rappeler Pit, la mascotte du musée',
     },
     avatarPastille,
     textePastille,
@@ -140,12 +140,12 @@ export function monterMascotte(
   const panneau = creerEl('section', {
     id: 'mascotte-panneau',
     class: 'mascotte__panneau',
-    'aria-label': 'Boîte de dialogue de Pete',
+    'aria-label': 'Boîte de dialogue de Pit',
     hidden: true,
   });
 
   const avatarZone = creerEl('div', { class: 'mascotte__avatar-zone' });
-  const nom = creerEl('p', { class: 'mascotte__nom', text: 'Pete · Guide temporel' });
+  const nom = creerEl('p', { class: 'mascotte__nom', text: 'Pit · Guide temporel' });
   const humeur = creerEl('p', { class: 'mascotte__humeur', text: '' });
   const identite = creerEl('div', { class: 'mascotte__identite' }, nom, humeur);
 
@@ -159,13 +159,13 @@ export function monterMascotte(
   const btnTaire = creerEl('button', {
     type: 'button',
     class: 'mascotte__ctrl',
-    'aria-label': 'Faire taire Pete',
+    'aria-label': 'Faire taire Pit',
     text: 'Faire taire',
   });
   const btnReduire = creerEl('button', {
     type: 'button',
     class: 'mascotte__ctrl mascotte__ctrl--reduire',
-    'aria-label': 'Réduire Pete en pastille',
+    'aria-label': 'Réduire Pit en pastille',
     text: 'Réduire',
   });
   const enteteActions = creerEl('div', { class: 'mascotte__ctrls' }, btnReglages, btnTaire, btnReduire);
@@ -181,7 +181,7 @@ export function monterMascotte(
       'aria-live': 'polite',
       'aria-atomic': 'true',
       tabindex: '0',
-      'aria-label': 'Message de Pete',
+      'aria-label': 'Message de Pit',
     },
     bulleTitre,
     bulleTexte,
@@ -194,7 +194,7 @@ export function monterMascotte(
   // Panneau de réglages (curseur Discrète <-> Bavarde + Mode Clippy)
   const labelNiveau = creerEl('label', { for: 'mascotte-intrusion', class: 'mascotte__reglage-label' });
   const valeurNiveau = creerEl('strong', { class: 'mascotte__niveau-valeur' });
-  labelNiveau.append(document.createTextNode('Présence de Pete : '), valeurNiveau);
+  labelNiveau.append(document.createTextNode('Présence de Pit : '), valeurNiveau);
 
   const curseur = creerEl('input', {
     id: 'mascotte-intrusion',
@@ -293,16 +293,16 @@ export function monterMascotte(
     pastille.setAttribute('aria-expanded', String(ouvert));
     pastille.textContent = '';
     avatarPastille.replaceChildren(creerAvatar(etat.pose, { taille: 40, decoratif: true }));
-    textePastille.textContent = etat.silencieuse ? 'Rappeler Pete (muet)' : 'Pete';
+    textePastille.textContent = etat.silencieuse ? 'Rappeler Pit (muet)' : 'Pit';
     badgeNotif.hidden = !etat.badge;
     badgeNotif.textContent = etat.badge ? '1' : '';
     pastille.setAttribute(
       'aria-label',
       etat.badge
-        ? 'Rappeler Pete (1 notification importante)'
+        ? 'Rappeler Pit (1 notification importante)'
         : ouvert
-          ? 'Réduire Pete'
-          : 'Rappeler Pete, la mascotte du musée',
+          ? 'Réduire Pit'
+          : 'Rappeler Pit, la mascotte du musée',
     );
     pastille.append(avatarPastille, textePastille, badgeNotif);
 
@@ -519,7 +519,7 @@ export function monterMascotte(
     planifierInactivite();
   }
 
-  // --- Écouteurs UI propres à Pete ---
+  // --- Écouteurs UI propres à Pit ---
   pastille.addEventListener(
     'click',
     () => {
@@ -723,7 +723,7 @@ export function monterMascotte(
     { signal },
   );
 
-  // Clics frénétiques (hors panneau Pete)
+  // Clics frénétiques (hors panneau Pit)
   document.addEventListener(
     'click',
     (ev) => {
@@ -768,7 +768,7 @@ export function monterMascotte(
     { signal },
   );
 
-  // Initialisation : si l'utilisateur n'a pas réduit/muté Pete, il accueille à l'arrivée.
+  // Initialisation : si l'utilisateur n'a pas réduit/muté Pit, il accueille à l'arrivée.
   if (!prefsInitiales.reduit && prefsInitiales.niveau >= 2) {
     machine.recevoir('accueil', { force: true }, now());
   }

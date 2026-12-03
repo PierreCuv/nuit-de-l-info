@@ -27,7 +27,7 @@ import {
   notifierMascotte,
 } from '../src/components/mascotte.js';
 
-describe('Logique pure de Pete (src/lib/mascotte.js)', () => {
+describe('Logique pure de Pit (src/lib/mascotte.js)', () => {
   it('mappe les 5 poses attendues selon la situation', () => {
     expect(POSES_PAR_SITUATION.accueil).toBe('pose-photo');
     expect(POSES_PAR_SITUATION.navigation).toBe('pose-photo');
@@ -128,7 +128,7 @@ describe('Logique pure de Pete (src/lib/mascotte.js)', () => {
 
     const clippy = construireReaction('accueil', {}, { modeClippy: true });
     expect(clippy.pose).toBe('croupier');
-    expect(clippy.actionPrincipale.label).toBe('Oui, aide-moi Pete');
+    expect(clippy.actionPrincipale.label).toBe('Oui, aide-moi Pit');
     expect(clippy.actionSecondaire.label).toBe('Non, laisse-moi tranquille');
   });
 
@@ -184,7 +184,7 @@ describe('Logique pure de Pete (src/lib/mascotte.js)', () => {
   });
 });
 
-describe('Composant UI Pete (src/components/mascotte.js)', () => {
+describe('Composant UI Pit (src/components/mascotte.js)', () => {
   beforeEach(() => {
     localStorage.clear();
     document.body.innerHTML = '';
@@ -236,7 +236,7 @@ describe('Composant UI Pete (src/components/mascotte.js)', () => {
     return ol;
   }
 
-  it('monte Pete accessiblement, réagit aux réglages, à Échap et persiste dans localStorage', () => {
+  it('monte Pit accessiblement, réagit aux réglages, à Échap et persiste dans localStorage', () => {
     const frise = creerFriseTest();
     const pete = monterMascotte(document.body, { frise, delaiInactivite: 30_000 });
 
@@ -260,14 +260,14 @@ describe('Composant UI Pete (src/components/mascotte.js)', () => {
     clippy.checked = true;
     clippy.dispatchEvent(new Event('change'));
     expect(pete.panneau.querySelector('img').getAttribute('src')).toBe('/avatars/croupier.png');
-    expect(pete.panneau.querySelector('.mascotte__action--primaire').textContent).toBe('Oui, aide-moi Pete');
+    expect(pete.panneau.querySelector('.mascotte__action--primaire').textContent).toBe('Oui, aide-moi Pit');
     expect(pete.panneau.querySelector('.mascotte__action--secondaire').textContent).toBe('Non, laisse-moi tranquille');
 
     // Sauvegardé dans localStorage
     const sauve = JSON.parse(localStorage.getItem(CLE_PREFS_MASCOTTE));
     expect(sauve).toEqual({ reduit: false, niveau: 3, modeClippy: true });
 
-    // Échap ferme d'abord les réglages, puis réduit Pete
+    // Échap ferme d'abord les réglages, puis réduit Pit
     pete.panneau.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     expect(reglages.hidden).toBe(true);
     pete.panneau.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
@@ -370,7 +370,7 @@ describe('Composant UI Pete (src/components/mascotte.js)', () => {
     expect(pete.panneau.querySelector('.mascotte__texte').textContent).toBe('Jackpot !');
 
     // Faire taire + nettoyage
-    pete.panneau.querySelector('[aria-label="Faire taire Pete"]').click();
+    pete.panneau.querySelector('[aria-label="Faire taire Pit"]').click();
     expect(pete.getEtat().silencieuse).toBe(true);
     expect(pete.panneau.hidden).toBe(true);
 
@@ -407,7 +407,7 @@ describe('Composant UI Pete (src/components/mascotte.js)', () => {
     }
     expect(pete.getEtat().pose).toBe('canette');
 
-    // Passer en Mode Clippy et tester « Oui, aide-moi Pete » puis « Non, laisse-moi tranquille »
+    // Passer en Mode Clippy et tester « Oui, aide-moi Pit » puis « Non, laisse-moi tranquille »
     const clippy = document.getElementById('mascotte-clippy');
     clippy.checked = true;
     clippy.dispatchEvent(new Event('change'));
@@ -544,7 +544,7 @@ describe('Composant UI Pete (src/components/mascotte.js)', () => {
     temps += 15_000;
     carte2030.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
 
-    // Pete ne spoile pas « Fusion propre » ni son histoire
+    // Pit ne spoile pas « Fusion propre » ni son histoire
     expect(pete.getEtat().pose).toBe('croupier');
     expect(pete.panneau.querySelector('.mascotte__titre').textContent).toBe('Souvenir 2030 effacé !');
     expect(pete.panneau.querySelector('.mascotte__texte').textContent).not.toContain('Fusion propre');
