@@ -15,10 +15,10 @@ describe('cartesFrise', () => {
     expect(demain.fiction).toBe(true);
   });
 
-  it('remplit titre, texte, image et alt', () => {
+  it('reprend la fiche de data/frise et ajoute image et alt', () => {
     const [carte] = cartesFrise(2030, 2030);
-    expect(carte.titre).toContain('2030');
-    expect(carte.texte).toMatch(/^Lorem ipsum/);
+    expect(carte.titre).toBe('Plus un seul toit sans soleil');
+    expect(carte.texte).toMatch(/^Un peintre en bâtiment/);
     expect(carte.image).toBe(imageParDefaut(2030));
     expect(carte.alt).toContain('2030');
   });

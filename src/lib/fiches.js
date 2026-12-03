@@ -1,7 +1,7 @@
-// Chargement automatique des fiches : tout fichier déposé dans data/frise/ est trouvé sans rien enregistrer.
-const fichiers = import.meta.glob('../../data/frise/*.json', { import: 'default' });
+import { trierFiches } from './chronologie.js';
 
-/** Charge toutes les fiches de la frise (fichiers JSON petits, chargés à la demande). */
-export function chargerFiches() {
-  return Promise.all(Object.values(fichiers).map((charger) => charger()));
-}
+// Toutes les fiches de data/frise/, triées par année. Un fichier déposé là est trouvé sans rien enregistrer.
+// eager : un seul lot dans le bundle (~10 ko) plutôt qu'une requête par fiche.
+export const fiches = trierFiches(
+  Object.values(import.meta.glob('../../data/frise/*.json', { eager: true, import: 'default' })),
+);

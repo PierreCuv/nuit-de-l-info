@@ -1,5 +1,5 @@
-const LOREM =
-  'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.';
+import { fiches } from './fiches.js';
+import { epoqueDe } from './chronologie.js';
 
 /**
  * Image ronde de remplacement (SVG en data URL) : une planète et son satellite,
@@ -22,24 +22,22 @@ export function imageParDefaut(annee) {
 }
 
 /**
- * Une carte par an, de `debut` à `fin` inclus. Contenu provisoire en lorem ipsum.
+ * Cartes de la frise, de `debut` à `fin` inclus, construites depuis les fiches de data/frise/.
  * @param {number} debut
  * @param {number} fin
  * @returns {{ annee: number, titre: string, texte: string, image: string, alt: string, fiction: boolean }[]}
  */
 export function cartesFrise(debut = 2026, fin = 2046) {
-  const cartes = [];
-  for (let annee = debut; annee <= fin; annee++) {
-    cartes.push({
+  return fiches
+    .filter(({ annee }) => annee >= debut && annee <= fin)
+    .map(({ annee, titre, histoire, alt }) => ({
       annee,
-      titre: `Réussite ${annee}`,
-      texte: LOREM,
+      titre,
+      texte: histoire,
       image: imageParDefaut(annee),
-      alt: `Illustration provisoire de l'année ${annee}`,
-      fiction: annee > 2026,
-    });
-  }
-  return cartes;
+      alt: alt ?? `Illustration de l'année ${annee}`,
+      fiction: epoqueDe(annee) === 'fiction',
+    }));
 }
 
 /**
