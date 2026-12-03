@@ -6,7 +6,7 @@ debut: 2026-12-03 20:17
 # Chatbot détective — Défi Deliwrapp « To IA or not to BE »
 
 ## Objectif
-Intégrer au musée un chatbot détective (« Sentinelle 2046 ») qui interroge le visiteur en 5 à 8 réponses pour déterminer s'il est humain ou IA, avec verdict argumenté (confiance, indices, incertitude), backend serverless `api/chat.js` (zéro SDK, compatible API LLM OpenAI-like via variables d'env + mode simulation locale), UI accessible WCAG AA et couverture Vitest sans baisse.
+Intégrer au musée un chatbot détective (« Sentinelle 2046 ») qui interroge le visiteur en 5 à 8 réponses pour déterminer s'il est humain ou IA, avec verdict argumenté (confiance, indices, incertitude), backend = celui de la PR #36 (`api/chat.js`, contrat dans `memos/taches/deliwrapp-backend.md`), UI accessible WCAG AA et couverture Vitest sans baisse.
 
 ## Fichiers touchés
 - `memos/taches/chatbot-detective.md`
@@ -26,9 +26,15 @@ Intégrer au musée un chatbot détective (« Sentinelle 2046 ») qui interroge 
 - 20:25 — UI accessible `src/components/chatbot.js` (`<dialog>` monté à la demande, `aria-live="polite"`, `textContent` uniquement, bouton « Quitter » permanent, focus clavier, `prefers-reduced-motion`) + `src/styles/chatbot.css` + 6 tests DOM. Branchement dans `src/main.js` + middleware dev `/api/chat` dans `vite.config.js`.
 - 20:25 — Vérification : 48/48 tests verts, couverture globale 99,18 % Stmts / 93,06 % Branch / 100 % Funcs / 100 % Lines (en hausse par rapport au socle), `npm run build` OK (JS 18,77 kB / CSS 13,30 kB), middleware Vite `/api/chat` vérifié.
 
+- 22:55 — Fab / Claude (worker Orca fix-43), option A du coordinateur : merge de `develop`, backend de la #36 gardé
+  (`api/**`, `src/lib/detective*`), backend et moteur de simulation de la #43 retirés, `vite.config.js` remis comme sur `main`.
+  `chatbot.js` adapté au contrat `{ historique, message, finir }` (bouton « Demander le verdict » si `peutConclure`).
+  Mineurs de la relecture corrigés : réponse périmée ignorée (identifiant de partie), log aria-live en `append`,
+  focus sur le verdict, « Mode hors-ligne » affiché si 503 / réseau. Jauge de soupçon retirée (la #36 n'en renvoie pas).
+
 ## Essayé / échoué
 - Aucun blocage technique. Vérification visuelle / Lighthouse et lecteur d'écran (NVDA) à faire dans le navigateur après lancement local ou déploiement Vercel.
 
 ## Pour la suite
 - Renseigner `LLM_API_KEY`, `LLM_API_URL`, `LLM_MODEL` sur l'hébergeur (Vercel) dès que le fournisseur LLM est acté dans `memos/decisions/`.
-- Réutiliser `api/chat.js` (champ `mode`) pour le défi CGI si besoin.
+- Tester avec `vercel dev` (Vite ne sert pas `api/`).
