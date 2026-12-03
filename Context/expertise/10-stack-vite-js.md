@@ -6,10 +6,10 @@ Pas d'autre framework, pas de TypeScript, pas de Python, pas de nouvelle dépend
 | Rôle | Outil |
 |---|---|
 | Build + serveur de dev | `vite` |
-| Tests + couverture LCOV (défi Toyota) | `vitest` + `@vitest/coverage-v8` |
+| Tests + couverture LCOV | `vitest` + `@vitest/coverage-v8` |
 | DOM dans les tests (seulement si besoin) | `happy-dom` (en-tête `// @vitest-environment happy-dom` dans le fichier de test) |
 | Backend IA | une fonction JS `api/*.js` (format Vercel), appel au LLM via `fetch`, **sans SDK** |
-Node ≥ 20. Rien d'autre : pas de React/Vue/Svelte, pas de jQuery, pas de lib d'UI ou d'animation, pas d'ESLint/Prettier (Sonar s'en charge).
+Node ≥ 20. Rien d'autre : pas de React/Vue/Svelte, pas de jQuery, pas de lib d'UI ou d'animation, pas d'ESLint/Prettier, pas de lib de jeu ou de physique.
 
 ## Arborescence
 ```
@@ -36,13 +36,13 @@ npm install
 npm run dev        # vite
 npm run build      # vite build -> dist/
 npm test           # vitest run
-npm run coverage   # vitest run --coverage -> coverage/lcov.info (lu par SonarCloud)
+npm run coverage   # vitest run --coverage -> coverage/lcov.info
 ```
 
 ## Règles de code
 - **Modules ES natifs**, fonctions simples, pas de classe sans raison. Un fichier = une responsabilité.
 - La logique métier va dans `src/lib/` (fonctions pures). Les `pages/` et `components/` ne font
-  qu'afficher. C'est ce qui rend la couverture facile à tenir (Toyota).
+  qu'afficher. C'est ce qui rend la couverture facile à tenir.
 - **Contenu à la demande** (Red Bull) : charger une salle avec
   `const salles = import.meta.glob('/data/salles/*.json')` puis `await salles[chemin]()`.
   Jamais tout le musée au démarrage.

@@ -30,7 +30,7 @@ Mission : créer **votre musée des réussites de l'Humanité (2006 → 2046)** 
 
 ## Les défis partenaires s'ajoutent au sujet
 4 défis retenus (fiches 06 à 09). Ils s'intègrent **dans** le musée, pas à côté :
-casino + IA (CGI), qualité/CI (Toyota), mémoire ≤ 300 Mo (Red Bull), chatbot détective (Deliwrapp).
+casino + IA (CGI), casse-briques « Casse-site » (Capgemini), mémoire ≤ 300 Mo (Red Bull), chatbot détective (Deliwrapp).
 
 ## Inconnue
 Le PDF annonce **3 sujets** (2 anciens + 1 nouveau) mais ne détaille que celui-ci.
