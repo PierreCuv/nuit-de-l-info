@@ -1,0 +1,45 @@
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Éditeurs
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+*~
+
+# Dépendances / builds
+node_modules/
+dist/
+build/
+.cache/
+.parcel-cache/
+.next/
+.astro/
+coverage/
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Logs / temporaire
+*.log
+npm-debug.log*
+tmp/
+*.tmp
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Agents IA : réglages perso et sorties locales (le partagé reste versionné : .claude/settings.json, .claude/skills/)
+.claude/settings.local.json
+CLAUDE.local.md
+AGENTS.local.md
+.claude/worktrees/
+graphify-out/
+.cursor/
+.codex/
