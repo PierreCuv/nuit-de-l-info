@@ -3,6 +3,7 @@ import { creerCarte } from './components/carte.js';
 import { installerCasino } from './components/casino/casino.js';
 import { monterChatbot } from './components/chatbot.js';
 import { installerCasseSite } from './components/casse-site-lanceur.js';
+import { monterMascotte } from './components/mascotte.js';
 import { installerVisite } from './components/visite.js';
 
 /**
@@ -52,7 +53,10 @@ if (liste) {
 }
 const barre = document.getElementById('progression');
 if (barre) suivreProgression(barre);
-if (document.getElementById('contenu')) monterChatbot(document.body);
+if (document.getElementById('contenu')) {
+  monterChatbot(document.body);
+  monterMascotte(document.body, { frise: liste });
+}
 const avatarPied = document.getElementById('avatar-pied');
 if (avatarPied) installerCasino({ pied: avatarPied, frise: liste });
 

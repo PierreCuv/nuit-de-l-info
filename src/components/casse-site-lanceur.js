@@ -19,7 +19,7 @@ export function equiperFenetre(fenetre) {
   bouton.type = 'button';
   bouton.className = 'casse-site-lanceur';
   bouton.dataset.casseSiteIgnorer = '';
-  bouton.textContent = '🔨 Casser';
+  bouton.textContent = 'Casser';
   bouton.title = 'Mode démolition : casser cette fenêtre';
   bouton.style.cssText = 'position:fixed;left:.5rem;top:.5rem;z-index:5;font:inherit;padding:.3rem .6rem;'
     + 'border:2px solid #ffd45c;border-radius:.6rem;background:#0f1d4a;color:#fff;cursor:pointer';

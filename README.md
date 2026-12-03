@@ -38,7 +38,7 @@ Tout se passe sur une seule page.
 | **Le casino du croupier** (défi CGI) : roulette, blackjack, machine à sous, boutique de boosters, classeur de 21 cartes. | Cliquer **5 fois le guide** en bas de page (pied de page). |
 | **Le Gardien détective** (défi Deliwrapp) : chatbot IA qui vous soupçonne d'être une IA. | Bouton **« Contrôle IA · Détective »** en bas à droite de l'écran. |
 | **Pete, la mascotte** (défi CESI) : guide qui réagit à la visite (accueil, sieste, erreur, réussite). | En bas à gauche de l'écran ; réductible, muet, réglable. |
-| **Casse-site** (défi Capgemini) : casse-briques détourné où la brique, c'est le musée. Au marteau, chaque élément se désintègre en particules qui retombent en sable ; une baguette les remet en place. | Bouton **« 🔨 Casser le musée »** dans la nav en haut, ou **« 🔨 Casser »** en haut à gauche de chaque fenêtre (casino…). |
+| **Casse-site** (défi Capgemini) : casse-briques détourné où la brique, c'est le musée. Au marteau, chaque élément se désintègre en particules qui retombent en sable ; une baguette les remet en place. | Bouton **« Casser le musée »** dans la nav en haut, ou **« Casser »** en haut à gauche de chaque fenêtre (casino…). |
 
 Le contenu daté **après 2026 est de la fiction assumée** : chaque carte concernée porte le badge « Fiction »,
 et le pied de page le rappelle. 2026 (la Nuit de l'Info) est réel et sourcé.
@@ -168,8 +168,8 @@ Le **classeur** montre la collection et emmène directement à l'année choisie 
 | Démo en ligne | **à compléter** (URL du site, issue #8) |
 
 ### Capgemini · Casse-site
-**Où :** bouton **« 🔨 Casser le musée »** dans la nav en haut de la page. Dans une fenêtre (le casino par exemple),
-bouton **« 🔨 Casser »** en haut à gauche de la fenêtre. Jamais obligatoire : **Échap** ou **✖ Quitter** remet tout en place.
+**Où :** bouton **« Casser le musée »** dans la nav en haut de la page. Dans une fenêtre (le casino par exemple),
+bouton **« Casser »** en haut à gauche de la fenêtre. Jamais obligatoire : **Échap** ou **✖ Quitter** remet tout en place.
 
 **Le principe :** un casse-briques où **la brique, c'est le site lui-même**. On ne casse pas des briques dessinées : on
 casse les vrais titres, cartes, boutons et images du musée. Chaque élément touché se **désintègre en particules de 2 px**,
@@ -217,7 +217,7 @@ Memory) après une visite complète du musée, sur le build de production (`npm 
 - **IA côté serveur** (`api/chat.js`, `api/casino.js`) : aucun modèle exécuté dans le navigateur.
 - **Chargement à la demande** : la table du casino (jeux, boutique, classeur) n'est importée qu'au premier duel
   (`import('./table.js')` dans `src/components/casino/casino.js`) ; la fenêtre du chatbot n'est construite qu'à la
-  première ouverture (`src/components/chatbot.js`) ; le Casse-site n'est importé qu'au premier clic sur « 🔨 Casser »
+  première ouverture (`src/components/chatbot.js`) ; le Casse-site n'est importé qu'au premier clic sur « Casser »
   (`src/components/casse-site-lanceur.js`) et plafonne ses particules (600 000, ~115 Mo).
 - **Images sans fichier** : illustrations des cartes de la frise en SVG généré (`data:` URL, `src/lib/frise.js`),
   jeux du casino dessinés en SVG/CSS ; images en `loading="lazy"` avec dimensions fixées (`src/components/carte.js`).

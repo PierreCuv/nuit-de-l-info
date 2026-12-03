@@ -11,13 +11,13 @@ Fini quand : jouable au clavier, annonces `aria-live`, physique testée dans `sr
 hors page / onglet caché, `npm test` + `npm run build` OK.
 
 ## Concept retenu (the_brucelee, v2 19:45 : particules directes, plus de briques)
-Bouton « 🔨 Casser le musée » → mode démolition par-dessus la page :
+Bouton « Casser le musée » → mode démolition par-dessus la page :
 1. **Marteau** sur un élément → il se désintègre en particules (2 px, vraies couleurs), en **onde** depuis
    le point d'impact ; les particules sont projetées puis retombent en **sable** qui s'entasse.
 2. **Marteau** sur le sable ou sur un élément qui s'effrite → souffle / détache les particules proches.
 3. **Restaurer** (clic ou glisser comme un pinceau) : les particules touchées retournent à leur place ;
    l'élément réapparaît quand il est complet. **Tout réparer** remet tout. Échap / Quitter = tout réparé.
-4. **💥 Tout casser** : tous les blocs de la page partent, une seule onde depuis le centre de l'écran (600 000 particules max).
+4. **Tout casser** : tous les blocs de la page partent, une seule onde depuis le centre de l'écran (600 000 particules max).
 6. **Poids** : trop de débris → la page s'enfonce sous leur poids (tout casser = tout en bas). Elle ne remonte jamais seule.
 5. **Défilement libre** : les particules restent attachées à la page, le sol suit le bas de l'écran
    (`definirSol`) ; le sable resté plus bas dans la page est figé jusqu'à ce qu'on y redescende.

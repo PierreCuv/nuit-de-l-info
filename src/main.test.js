@@ -59,4 +59,15 @@ describe('chargement de la page', () => {
     document.body.replaceChildren();
     vi.unstubAllGlobals();
   });
+
+  it('monte le chatbot et la mascotte Pete quand #contenu existe', async () => {
+    vi.stubGlobal('IntersectionObserver', undefined);
+    document.body.innerHTML = '<main id="contenu"><ol id="frise"></ol></main>';
+    vi.resetModules();
+    await import('./main.js');
+    expect(document.querySelector('.detective-lanceur')).not.toBeNull();
+    expect(document.querySelector('.mascotte')).not.toBeNull();
+    document.body.replaceChildren();
+    vi.unstubAllGlobals();
+  });
 });
