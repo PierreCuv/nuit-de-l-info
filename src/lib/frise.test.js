@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { cartesFrise, imageParDefaut, progression } from './frise.js';
+import { cartesFrise, imageParDefaut, indexCarteSuivante, progression } from './frise.js';
 
 describe('cartesFrise', () => {
   it('donne une carte par an de 2026 à 2046 par défaut', () => {
