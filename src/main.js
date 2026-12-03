@@ -1,6 +1,7 @@
 import { cartesFrise, progression } from './lib/frise.js';
 import { creerCarte } from './components/carte.js';
 import { creerAvatar } from './components/avatar.js';
+import { afficherSortie } from './components/sortie.js';
 
 /**
  * Construit la frise verticale dans `liste` et fait apparaître les étapes au fur et à mesure du défilement.
@@ -48,3 +49,5 @@ const barre = document.getElementById('progression');
 if (barre) suivreProgression(barre);
 const avatarPied = document.getElementById('avatar-pied');
 if (avatarPied) avatarPied.append(creerAvatar('croupier'));
+const sortie = document.getElementById('sortie');
+if (sortie) afficherSortie(sortie);
