@@ -214,7 +214,9 @@ describe('Composant UI Pete (src/components/mascotte.js)', () => {
       h2.textContent = titre;
       const pTxt = document.createElement('p');
       pTxt.className = 'carte__texte';
-      pTxt.textContent = `Histoire détaillée de ${titre}.`;
+      pTxt.textContent =
+        `Histoire détaillée de ${titre}. `
+        + 'Un récit suffisamment long pour dépasser largement cent quarante caractères afin de vérifier que le texte complet reste lisible en défilement.';
       art.append(pAnnee, h2, pTxt);
       if (fiction) {
         const badge = document.createElement('p');
@@ -302,9 +304,10 @@ describe('Composant UI Pete (src/components/mascotte.js)', () => {
     expect(pete.getEtat().pose).toBe('pose-photo');
     expect(pete.panneau.querySelector('.mascotte__titre').textContent).toContain('2030');
 
-    // Bouton « Résumer cette époque »
+    // Bouton « Résumer cette époque » : affiche le texte complet sans troncature
     pete.panneau.querySelector('.mascotte__action--primaire').click();
     expect(pete.panneau.querySelector('.mascotte__titre').textContent).toContain('Fusion propre');
+    expect(pete.panneau.querySelector('.mascotte__texte').textContent).toContain('lisible en défilement.');
 
     // 3. Fin de la frise -> muscu + action « Retour en haut »
     temps += 20_000;

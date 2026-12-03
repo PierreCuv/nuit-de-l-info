@@ -162,7 +162,13 @@ export function monterMascotte(
   const bulleTexte = creerEl('p', { class: 'mascotte__texte' });
   const zoneLive = creerEl(
     'div',
-    { class: 'mascotte__bulle', 'aria-live': 'polite', 'aria-atomic': 'true' },
+    {
+      class: 'mascotte__bulle',
+      'aria-live': 'polite',
+      'aria-atomic': 'true',
+      tabindex: '0',
+      'aria-label': 'Message de Pete',
+    },
     bulleTitre,
     bulleTexte,
   );
@@ -312,6 +318,7 @@ export function monterMascotte(
       if (signature !== dernierMessageAnnonce) {
         bulleTitre.textContent = r.titre;
         bulleTexte.textContent = r.message;
+        zoneLive.scrollTop = 0;
         dernierMessageAnnonce = signature;
       }
       actionCourante1 = majBoutonAction(btnAction1, r.actionPrincipale);
@@ -390,13 +397,14 @@ export function monterMascotte(
     const infos = lireInfosCarte(cible);
     const prefixe = infos.annee ? `${infos.annee} — ` : '';
     const statut = infos.fiction ? ' (Fiction 2027–2046)' : ' (Fait réel)';
-    const extrait = infos.texte ? ` : ${infos.texte.slice(0, 140)}${infos.texte.length > 140 ? '…' : ''}` : '';
+    const details = infos.texte ? ` : ${infos.texte}` : '';
     afficherDialogueDirect(
       `En bref · ${prefixe}${infos.titre}${statut}`,
-      `${infos.titre || 'Cette étape'}${extrait}`,
+      `${infos.titre || 'Cette étape'}${details}`,
       { type: 'etape_suivante', label: 'Aller à l’étape suivante' },
       null,
     );
+    zoneLive.scrollTop = 0;
   }
 
   function executerAction(action) {

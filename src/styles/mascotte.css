@@ -36,6 +36,7 @@
 
 .mascotte__pastille:focus-visible,
 .mascotte__ctrl:focus-visible,
+.mascotte__bulle:focus-visible,
 .mascotte__action:focus-visible,
 .mascotte__demo-btn:focus-visible,
 .mascotte__curseur:focus-visible,
@@ -175,12 +176,18 @@
   color: var(--jaune);
 }
 
-/* Bulle de dialogue */
+/* Bulle de dialogue (défilable pour les textes longs) */
 .mascotte__bulle {
+  max-height: min(14rem, 34vh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--jaune) rgb(5 15 44 / .6);
   padding: .8rem .95rem;
   border: 1px solid var(--bordure);
   border-radius: 14px;
   background: rgb(5 15 44 / .82);
+  overflow-wrap: anywhere;
 }
 
 .mascotte__titre {
