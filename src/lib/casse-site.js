@@ -15,6 +15,8 @@ export const GRAVITE = 1;
 export const VITESSE_MAX = 14;
 /** Délai (en pas) par cellule de distance à l'impact : vitesse de l'onde de désintégration. */
 export const ONDE = 0.05;
+/** Chance, à chaque pas, qu'un grain sans appui se détache du tas (sinon il attend). */
+export const DETACHEMENT = 0.5;
 
 /**
  * @param {number} largeur en cellules
@@ -215,6 +217,8 @@ function enlever(monde, k) {
 function coulerSable(monde) {
   const { largeur, grille, lignes, grains, alea } = monde;
   const versDroite = monde.temps % 2 === 0; // alterner évite que le sable penche toujours du même côté
+  /** Cases libérées pendant ce pas : le grain du dessus attend au moins un pas avant de suivre. */
+  const liberees = new Set();
   // Le sable sous le sol (partie de la page au-dessous de l'écran) reste figé.
   for (let y = Math.min(monde.sol, monde.hauteur) - 2; y >= 0; y--) {
     if (lignes[y] === 0) continue;
@@ -224,13 +228,20 @@ function coulerSable(monde) {
       const x = versDroite ? n : largeur - 1 - n;
       const k = grille[ligne + x];
       if (k === 0) continue;
-      let nx = x;
-      if (grille[dessous + x] !== 0) {
-        const gauche = x > 0 && grille[dessous + x - 1] === 0;
-        const droite = x < largeur - 1 && grille[dessous + x + 1] === 0;
-        if (!gauche && !droite) continue; // grain stable : rien à calculer
-        nx = gauche && droite ? x + (alea() < 0.5 ? -1 : 1) : x + (gauche ? -1 : 1);
+      if (grille[dessous + x] === 0) {
+        // Plus rien dessous (ex. le sol est descendu) : le grain se détache et tombe en chute libre.
+        // Un par un et avec du hasard, pour que le tas s'effrite en pluie au lieu de glisser en bloc.
+        if (liberees.has(dessous + x) || alea() > DETACHEMENT) continue;
+        grille[ligne + x] = 0;
+        lignes[y]--;
+        liberees.add(ligne + x);
+        Object.assign(grains[k - 1], { etat: 'vol', vx: (alea() - 0.5) * 0.4, vy: 0 });
+        continue;
       }
+      const gauche = x > 0 && grille[dessous + x - 1] === 0;
+      const droite = x < largeur - 1 && grille[dessous + x + 1] === 0;
+      if (!gauche && !droite) continue; // grain stable : rien à calculer
+      const nx = gauche && droite ? x + (alea() < 0.5 ? -1 : 1) : x + (gauche ? -1 : 1);
       grille[dessous + nx] = k;
       grille[ligne + x] = 0;
       lignes[y]--;

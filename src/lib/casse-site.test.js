@@ -207,4 +207,20 @@ describe('casse-site : sol qui suit le défilement', () => {
     definirSol(monde, -3);
     expect(monde.sol).toBe(1);
   });
+
+  it("quand le sol descend, le tas s'effrite grain par grain en chute libre (pas en bloc)", () => {
+    const monde = creerMonde(40, 200, Math.random);
+    definirSol(monde, 50);
+    desintegrer(monde, 'a', { x: 10, y: 2, l: 20, h: 10 }, { x: 20, y: 5 });
+    avancerN(monde, 200);
+    definirSol(monde, 190);
+    avancerN(monde, 12);
+    const enChute = monde.grains.filter((g) => g.etat === 'vol');
+    expect(enChute.length).toBeGreaterThan(10);
+    expect(new Set(enChute.map((g) => g.vy)).size).toBeGreaterThan(3); // chacun accélère à son rythme
+    expect(monde.grains.some((g) => g.etat === 'sable' && g.y < 50)).toBe(true); // le haut du tas attend encore
+    expect(grilleCoherente(monde)).toBe(true);
+    avancerN(monde, 300);
+    expect(monde.grains.every((g) => g.etat === 'sable' && g.y > 150)).toBe(true);
+  });
 });
