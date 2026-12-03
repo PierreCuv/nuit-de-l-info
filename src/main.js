@@ -4,6 +4,7 @@ import { installerCasino } from './components/casino/casino.js';
 import { monterChatbot } from './components/chatbot.js';
 import { monterMascotte } from './components/mascotte.js';
 import { installerVisite } from './components/visite.js';
+import { installerSouvenirs } from './components/souvenirs.js';
 
 /**
  * Construit la frise verticale dans `liste` et fait apparaître les étapes au fur et à mesure du défilement.
@@ -23,6 +24,7 @@ export function afficherFrise(liste) {
       for (const e of entrees) {
         if (e.isIntersecting) {
           e.target.classList.add('visible');
+          e.target.dispatchEvent(new Event('visible', { bubbles: true })); // écouté par les souvenirs
           observateur.unobserve(e.target);
         }
       }
@@ -48,7 +50,7 @@ export function suivreProgression(barre) {
 const liste = document.getElementById('frise');
 if (liste) {
   afficherFrise(liste);
-  installerVisite(liste);
+  installerSouvenirs(liste, installerVisite(liste));
 }
 const barre = document.getElementById('progression');
 if (barre) suivreProgression(barre);

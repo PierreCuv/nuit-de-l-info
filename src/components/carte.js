@@ -9,6 +9,7 @@
 export function creerCarte({ annee, titre, texte, image, alt, fiction = false, falc }) {
   const li = document.createElement('li');
   li.className = 'etape';
+  li.dataset.annee = String(annee);
 
   const repere = document.createElement('span');
   repere.className = 'etape__annee';
