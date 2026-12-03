@@ -1,0 +1,86 @@
+<!doctype html>
+<!--
+  DOOM shareware dans le musée (easter egg « iddqd »).
+  Moteur : doom.wasm v0.1.0 de Jacob Enget, https://github.com/jacobenget/doom.wasm — GPL-2.0 (voir LICENSE à côté).
+  Il embarque DOOM1.WAD shareware v1.9 d'id Software, non modifié (SHA-1 5b2e249b9c5133ec987b3ea77596381dc0d6bc1d).
+  Ce fichier adapte l'exemple examples/browser/doom.html du même dépôt (GPL-2.0). Le moteur ne produit aucun son.
+  Échap prévient la page parente (retour au musée) ; Q ouvre le menu du jeu.
+-->
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <title>DOOM shareware</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #000; color: #fff; font-family: sans-serif; }
+    canvas { display: block; width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
+    canvas:focus { outline: none; }
+    p { position: absolute; inset: 0; margin: auto; height: 1.5em; text-align: center; }
+  </style>
+</head>
+<body>
+  <p id="etat">Chargement de DOOM…</p>
+  <canvas id="doom" tabindex="0" aria-label="DOOM : jeu au clavier"></canvas>
+  <script>
+    const canvas = document.getElementById('doom');
+    const ctx = canvas.getContext('2d');
+    let memoire = null;
+    let image = null;
+    const texte = (ptr, n) => new TextDecoder().decode(new Uint8Array(memoire.buffer, ptr, n));
+
+    const imports = {
+      loading: {
+        onGameInit(l, h) { canvas.width = l; canvas.height = h; image = ctx.createImageData(l, h); },
+        wadSizes() {}, // aucun WAD fourni : le moteur charge le DOOM1.WAD shareware embarqué
+        readWads() {},
+      },
+      ui: {
+        drawFrame(ptr) {
+          const src = new Uint8Array(memoire.buffer, ptr, image.data.length);
+          const d = image.data;
+          for (let i = 0; i < d.length; i += 4) { // BGRA -> RGBA
+            d[i] = src[i + 2]; d[i + 1] = src[i + 1]; d[i + 2] = src[i]; d[i + 3] = 255;
+          }
+          ctx.putImageData(image, 0, 0);
+        },
+      },
+      runtimeControl: { timeInMilliseconds: () => BigInt(Math.trunc(performance.now())) },
+      console: {
+        onInfoMessage(ptr, n) { console.log('[DOOM]', texte(ptr, n)); },
+        onErrorMessage(ptr, n) { console.error('[DOOM]', texte(ptr, n)); },
+      },
+      gameSaving: { sizeOfSaveGame: () => 0, readSaveGame: () => 0, writeSaveGame: () => 0 },
+    };
+
+    WebAssembly.instantiateStreaming(fetch('doom.wasm'), imports).then(({ instance }) => {
+      const x = instance.exports;
+      memoire = x.memory;
+      const touches = new Map([
+        ['ArrowLeft', x.KEY_LEFTARROW], ['ArrowRight', x.KEY_RIGHTARROW],
+        ['ArrowUp', x.KEY_UPARROW], ['ArrowDown', x.KEY_DOWNARROW],
+        [',', x.KEY_STRAFE_L], ['.', x.KEY_STRAFE_R], ['Control', x.KEY_FIRE], [' ', x.KEY_USE],
+        ['Shift', x.KEY_SHIFT], ['Tab', x.KEY_TAB], ['Enter', x.KEY_ENTER],
+        ['Backspace', x.KEY_BACKSPACE], ['Alt', x.KEY_ALT],
+        ['q', x.KEY_ESCAPE], ['Q', x.KEY_ESCAPE], // Échap est pris par « retour au musée »
+      ].map(([k, v]) => [k, v.value]));
+      const doomKey = (ev) => touches.get(ev.key) ?? (ev.key.length === 1 ? ev.key.toLowerCase().charCodeAt(0) : null);
+      const relayer = (signaler) => (ev) => {
+        if (ev.key === 'Escape') { parent.postMessage('doom:quitter', location.origin); return; }
+        const k = doomKey(ev);
+        if (k === null) return;
+        ev.preventDefault();
+        signaler(k);
+      };
+      canvas.addEventListener('keydown', relayer(x.reportKeyDown));
+      canvas.addEventListener('keyup', relayer(x.reportKeyUp));
+      x.initGame();
+      setInterval(x.tickGame, 1000 / 35);
+      document.getElementById('etat').remove();
+      canvas.focus();
+    }).catch((e) => {
+      document.getElementById('etat').textContent = 'DOOM n’a pas pu démarrer (WebAssembly requis).';
+      console.error(e);
+    });
+    window.addEventListener('focus', () => canvas.focus());
+  </script>
+</body>
+</html>
