@@ -243,7 +243,7 @@ describe('Composant UI Pit (src/components/mascotte.js)', () => {
     expect(pete.panneau.hidden).toBe(false);
     expect(pete.pastille.getAttribute('aria-expanded')).toBe('true');
     expect(pete.panneau.querySelector('.mascotte__bulle').getAttribute('aria-live')).toBe('polite');
-    expect(pete.panneau.querySelector('img').getAttribute('src')).toBe('/avatars/pose-photo.png');
+    expect(pete.panneau.querySelector('img').getAttribute('src')).toBe('/avatars/pose-photo.webp');
 
     // Ouvrir les réglages et changer le curseur sur Bavarde (3) + Mode Clippy
     const btnReglages = pete.panneau.querySelector('[aria-controls="mascotte-reglages"]');
@@ -259,7 +259,7 @@ describe('Composant UI Pit (src/components/mascotte.js)', () => {
     const clippy = document.getElementById('mascotte-clippy');
     clippy.checked = true;
     clippy.dispatchEvent(new Event('change'));
-    expect(pete.panneau.querySelector('img').getAttribute('src')).toBe('/avatars/croupier.png');
+    expect(pete.panneau.querySelector('img').getAttribute('src')).toBe('/avatars/croupier.webp');
     expect(pete.panneau.querySelector('.mascotte__action--primaire').textContent).toBe('Oui, aide-moi Pit');
     expect(pete.panneau.querySelector('.mascotte__action--secondaire').textContent).toBe('Non, laisse-moi tranquille');
 
@@ -300,7 +300,7 @@ describe('Composant UI Pit (src/components/mascotte.js)', () => {
     temps += 30_000;
     vi.advanceTimersByTime(30_000);
     expect(pete.getEtat().pose).toBe('ronfle');
-    expect(pete.panneau.querySelector('img').getAttribute('src')).toBe('/avatars/ronfle.png');
+    expect(pete.panneau.querySelector('img').getAttribute('src')).toBe('/avatars/ronfle.webp');
 
     // 2. Navigation sur la frise + actions concrètes (« Résumer », « Étape suivante »)
     temps += 20_000;
