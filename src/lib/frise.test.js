@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { cartesFrise, imageParDefaut, indexCarteSuivante, progression } from './frise.js';
+import { cartesFrise, imageParDefaut, indexCarteSuivante, nbColonnes, progression, texteProgression } from './frise.js';
 
 describe('cartesFrise', () => {
   it('donne une carte par an de 2026 à 2046 par défaut', () => {
@@ -72,5 +72,33 @@ describe('indexCarteSuivante', () => {
   it('ignore les autres touches et les listes vides', () => {
     expect(indexCarteSuivante(3, 'Enter', 21)).toBeNull();
     expect(indexCarteSuivante(-1, 'ArrowRight', 0)).toBeNull();
+  });
+});
+
+describe('indexCarteSuivante selon les colonnes', () => {
+  it('↑/↓ sautent du nombre de colonnes affichées', () => {
+    expect(indexCarteSuivante(5, 'ArrowDown', 21, 1)).toBe(6);
+    expect(indexCarteSuivante(5, 'ArrowUp', 21, 1)).toBe(4);
+    expect(indexCarteSuivante(5, 'ArrowDown', 21, 2)).toBe(7);
+    expect(indexCarteSuivante(5, 'ArrowRight', 21, 1)).toBe(6);
+  });
+});
+
+describe('nbColonnes', () => {
+  it.each([
+    [[10, 300, 10, 300], 2],
+    [[40, 40, 40], 1],
+    [[10, 300], 2],
+    [[10], 1],
+    [[], 1],
+  ])('%j -> %i', (gauches, attendu) => {
+    expect(nbColonnes(gauches)).toBe(attendu);
+  });
+});
+
+describe('texteProgression', () => {
+  it("annonce la position ou le nombre d'œuvres", () => {
+    expect(texteProgression(2, 21)).toBe('Œuvre 3 sur 21');
+    expect(texteProgression(-1, 21)).toBe('21 œuvres à découvrir');
   });
 });
