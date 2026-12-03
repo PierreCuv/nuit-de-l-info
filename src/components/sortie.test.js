@@ -122,4 +122,19 @@ describe('année impossible', () => {
     fermer('idee-menteur');
     expect(ouverte('idee-oeuf')).toBe(false);
   });
+
+  it('au 3e mensonge, demande DOOM (musee:doom) ; si DOOM répond, ni formulaire ni fenêtre de secours', () => {
+    const doom = vi.fn((e) => e.preventDefault());
+    document.addEventListener('musee:doom', doom);
+    conteneur.querySelector('button').click();
+    for (let i = 1; i <= MENSONGES_AVANT_OEUF; i++) {
+      remplir('2000', 'Titre', 'Une description assez longue.');
+      envoyer();
+      fermer('idee-menteur');
+    }
+    document.removeEventListener('musee:doom', doom);
+    expect(doom).toHaveBeenCalledTimes(1);
+    expect(ouverte('idee-oeuf')).toBe(false);
+    expect(conteneur.querySelector('dialog').hasAttribute('open')).toBe(false);
+  });
 });

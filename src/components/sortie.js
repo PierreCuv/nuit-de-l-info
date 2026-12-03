@@ -63,8 +63,9 @@ export function afficherSortie(conteneur, ouvrir = (url) => window.open(url, '_b
     formulaire,
   );
   const menteur = fenetre('idee-menteur', 'alertdialog', 'Formulaire impossible', 'Tu es un menteur.');
-  // Easter egg : contenu à déterminer par l'équipe (remplacer ce texte).
-  const oeuf = fenetre('idee-oeuf', 'dialog', 'Easter egg', 'Bravo, tu as trouvé l\'easter egg ! (contenu à venir)');
+  // Easter egg : au 3e mensonge, on demande DOOM (événement `musee:doom`, écouté par la page secrète).
+  // Si personne ne répond (DOOM absent), cette fenêtre de secours s'affiche.
+  const oeuf = fenetre('idee-oeuf', 'dialog', 'Easter egg', 'Bravo, tu as trouvé l\'easter egg ! Un souvenir de 1993 refuse de s\'effacer…');
 
   const declencheur = creer('button', { type: 'button', class: 'bouton' }, 'Proposer une idée d\'événement');
   const statut = creer('p', { class: 'sortie__statut', role: 'status' });
@@ -91,7 +92,9 @@ export function afficherSortie(conteneur, ouvrir = (url) => window.open(url, '_b
   menteur.addEventListener('close', () => {
     if (mensonges >= MENSONGES_AVANT_OEUF) {
       mensonges = 0;
-      oeuf.showModal();
+      dialogue.close();
+      const doom = new CustomEvent('musee:doom', { cancelable: true });
+      if (document.dispatchEvent(doom)) oeuf.showModal(); // non annulé : pas de DOOM, fenêtre de secours
     } else {
       aCorriger?.focus();
     }
