@@ -2,12 +2,14 @@
  * Étape de la frise : l'année posée sur l'axe central + une carte
  * (image ronde, année, titre ; le texte se déplie au survol ou au focus).
  * Composant unique, réutilisé pour chaque année. Le côté (gauche/droite) est géré en CSS.
- * @param {{ annee: number, titre: string, texte: string, image: string, alt: string, fiction?: boolean }} carte
+ * `falc` (facultatif) : version « facile à lire et à comprendre », dépliable sous le texte.
+ * @param {{ annee: number, titre: string, texte: string, image: string, alt: string, fiction?: boolean, falc?: string }} carte
  * @returns {HTMLLIElement}
  */
-export function creerCarte({ annee, titre, texte, image, alt, fiction = false }) {
+export function creerCarte({ annee, titre, texte, image, alt, fiction = false, falc }) {
   const li = document.createElement('li');
   li.className = 'etape';
+  li.dataset.annee = String(annee);
 
   const repere = document.createElement('span');
   repere.className = 'etape__annee';
@@ -43,6 +45,16 @@ export function creerCarte({ annee, titre, texte, image, alt, fiction = false })
   p.textContent = texte;
 
   contenu.append(date, h2, p);
+  if (falc) {
+    const details = document.createElement('details');
+    details.className = 'carte__falc';
+    const resume = document.createElement('summary');
+    resume.textContent = 'Facile à lire';
+    const texteFalc = document.createElement('p');
+    texteFalc.textContent = falc;
+    details.append(resume, texteFalc);
+    contenu.append(details);
+  }
   if (fiction) {
     const badge = document.createElement('p');
     badge.className = 'carte__fiction';

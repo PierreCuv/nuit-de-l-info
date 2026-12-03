@@ -1,46 +1,275 @@
-# nuit-de-l-info
-Site web codé en une nuit — Nuit de l'Info (équipe de 12)
+# Le musée des réussites de l'Humanité · 2026 → 2046
 
-**Le musée des réussites de l'Humanité** : une frise chronologique verticale de 2026 à 2046,
-une carte par année (contenu provisoire en lorem ipsum).
+> En tapant « n'importe quoi » dans une obscure IA, nous avons été projetés en **2046**.
+> De retour en 2026, nos souvenirs du futur **s'effacent** : avant de tout oublier, nous ouvrons
+> ce musée des réussites de l'Humanité, pour donner envie de construire cet avenir.
+
+Projet de la **Nuit de l'Info 2026** (équipe de 12). Site web statique + deux fonctions serveur pour l'IA.
+Défis partenaires relevés dans le musée : CGI, Capgemini, Red Bull, Deliwrapp, et CESI (mascotte).
+
+**Site en ligne : à compléter** (déploiement Vercel, issue #8)
+· Code : <https://github.com/PierreCuv/nuit-de-l-info>
+
+---
+
+## Sommaire
+1. [Ce qu'on peut faire dans le musée](#ce-quon-peut-faire-dans-le-musée)
+2. [Lancer le projet](#lancer-le-projet)
+3. [Stack et architecture](#stack-et-architecture)
+4. [Accessibilité](#accessibilité)
+5. [Défis partenaires](#défis-partenaires) : [CGI](#cgi--all-in-sur-lexpérience-utilisateur) ·
+   [Capgemini](#capgemini--casse-site) · [Red Bull](#red-bull--prends-tes-ailes-) ·
+   [Deliwrapp](#deliwrapp--to-ia-or-not-to-be) · [CESI (mascotte)](#cesi--mascotte-dinterface-pete)
+6. [Équipe et méthode](#équipe-et-méthode)
+7. [Licences et crédits](#licences-et-crédits)
+
+---
+
+## Ce qu'on peut faire dans le musée
+Tout se passe sur une seule page.
+
+| Quoi | Comment y accéder |
+|---|---|
+| **La frise 2026 → 2046** : 21 œuvres, une par année, en quinconce sur un axe vertical, qui apparaissent au défilement. Une barre de progression 2026 → 2046 suit la lecture. | Faire défiler la page. Survoler ou donner le focus à une carte pour lire son histoire. |
+| **Souvenirs gagnés au casino** : au départ, seul 2026 est lisible ; les autres années sont floutées (« Souvenir effacé »). On les restaure en gagnant leur carte au casino. | Bandeau au-dessus de la frise (« 1/21 souvenirs restaurés… »). Bouton **« Visite libre : tout afficher sans jouer »** pour tout lire sans jouer. |
+| **Souvenirs qui s'effacent** : les œuvres de fiction (2027-2046) apparaissent effacées (image floue, bordure en pointillés) et se restaurent dès qu'on les découvre (à l'écran, au clavier, par la visite guidée). Le texte reste toujours lisible ; effet coupé avec `prefers-reduced-motion` ou `prefers-contrast: more`. | Compteur « Souvenirs restaurés : n / 20 » et bouton pour désactiver l'effet, dans la barre de visite guidée. |
+| **Visite guidée** : boutons « Précédent / Suivant », progression annoncée (« Œuvre 3 sur 21 »), flèches du clavier quand une carte a le focus. | Barre « Visite guidée » juste au-dessus de la frise. |
+| **Version « Facile à lire » (FALC)** de certaines œuvres (2026, 2031, 2038). | Bouton dépliable « Facile à lire » sous le texte de la carte. |
+| **Le casino du croupier** (défi CGI) : roulette, blackjack, machine à sous, boutique de boosters, classeur de 21 cartes. | Cliquer **5 fois le guide** en bas de page (pied de page). |
+| **Le Gardien détective** (défi Deliwrapp) : chatbot IA qui vous soupçonne d'être une IA. | Bouton **« Contrôle IA · Détective »** en bas à droite de l'écran. |
+| **Pete, la mascotte** (défi CESI) : guide qui réagit à la visite (accueil, sieste, erreur, réussite). | En bas à gauche de l'écran ; réductible, muet, réglable. |
+| **Casse-briques « Casse-site »** (défi Capgemini) | **À compléter** : pas encore sur `main` (PR #32 en brouillon). |
+
+Le contenu daté **après 2026 est de la fiction assumée** : chaque carte concernée porte le badge « Fiction »,
+et le pied de page le rappelle. 2026 (la Nuit de l'Info) est réel et sourcé.
+
+---
 
 ## Lancer le projet
 
 ### Prérequis
-- [Node.js](https://nodejs.org/) **20 ou plus** (vérifier avec `node -v`).
-  Si `node` n'est pas reconnu après l'installation, fermer puis rouvrir le terminal.
-- Git.
+- [Node.js](https://nodejs.org/) **20 ou plus** (`node -v`), et Git.
 
-### Installation et démarrage
+### Démarrer
 ```sh
-git clone <url-du-repo>
+git clone https://github.com/PierreCuv/nuit-de-l-info.git
 cd nuit-de-l-info
-git switch develop      # branche qui contient la frise
-npm install             # une seule fois (puis à chaque nouvelle dépendance)
-npm run dev             # serveur de dev
+npm install
+npm run dev          # http://localhost:5173/
 ```
-Ouvrir ensuite **http://localhost:5173/** dans le navigateur.
-Les modifications du code s'affichent automatiquement, sans relancer.
-`Ctrl + C` dans le terminal pour arrêter le serveur.
 
-### Autres commandes
 | Commande | Rôle |
 |---|---|
-| `npm test` | lance les tests (Vitest) |
-| `npm run coverage` | tests + rapport de couverture dans `coverage/` |
+| `npm run dev` | serveur de développement (rechargement automatique) |
+| `npm test` | tests (Vitest) |
+| `npm run coverage` | tests + couverture (texte + LCOV dans `coverage/`) |
 | `npm run build` | version de production dans `dist/` |
-| `npm run preview` | sert la version de production en local (après `npm run build`) |
+| `npm run preview` | sert `dist/` en local |
+| `npm run fiche -- --titre … --annee …` | crée une fiche de la frise (voir `data/frise/LISEZMOI.md`) |
 
-## Organisation du code
+### L'IA (chatbot détective et conseils du croupier)
+`npm run dev` ne sert **pas** le dossier `api/`. Pour tester l'IA en local :
+```sh
+cp .env.example .env     # puis renseigner LLM_API_KEY, LLM_API_URL, LLM_MODEL
+npx vercel dev           # sert le site + /api/chat et /api/casino
 ```
-index.html                 page unique (en-tête, titre, frise, barre de progression)
-src/main.js                construit la frise, apparition au défilement, barre de progression
-src/components/carte.js    composant carte réutilisé pour chaque année
-src/lib/frise.js           données de la frise (années, textes, images) : logique pure, testée
-src/styles/base.css        tout le style (bleu nuit + jaune)
-```
-Pour remplacer le lorem ipsum par le vrai contenu, modifier `src/lib/frise.js`.
+Toute API compatible « OpenAI chat completions » convient (exemples dans `.env.example` : Mistral, Groq,
+Gemini, OpenAI, Ollama). Sans ces variables, les deux fonctions répondent 503 : le chatbot affiche « Mode hors-ligne »,
+le croupier donne son conseil calculé sans l'IA, et le reste du musée fonctionne normalement. En production, les variables vont dans l'hébergeur, jamais dans le repo.
 
-## Contribuer
-Lire d'abord [`AGENTS.md`](AGENTS.md) : une tâche = une branche = une PR, tests dans la même PR,
-`npm test` et `npm run build` verts avant de merger.
+---
+
+## Stack et architecture
+- **Vite + HTML/CSS/JavaScript natif**, sans framework ni TypeScript ([décision 0003](memos/decisions/0003-stack-vite-js.md)).
+- **4 dépendances, toutes de développement** : `vite`, `vitest`, `@vitest/coverage-v8`, `happy-dom`.
+  Aucune bibliothèque n'est envoyée au navigateur.
+- **Tests Vitest** : 232 tests ; couverture du dossier `src/` : 98,5 % instructions, 91,1 % branches,
+  99,6 % lignes (`npm run coverage`, au moment de l'écriture).
+- **IA côté serveur uniquement** : deux fonctions au format Vercel, `api/chat.js` (détective) et `api/casino.js`
+  (croupier), appellent le LLM par `fetch` via un module commun `api/_llm.js` ; la clé reste dans les variables
+  d'environnement de l'hébergeur.
+- La logique pure (règles des jeux, probabilités, tours du chatbot, frise) vit dans `src/lib/` et est testée ;
+  l'affichage vit dans `src/components/`.
+
+```
+index.html                 la page unique (en-tête, frise, pied de page)
+src/main.js                assemble frise, visite guidée, casino, chatbot
+src/lib/                   logique pure testée : frise, fiches, chronologie, detective, casino/ (jeux, collection, probabilités…)
+src/components/            carte, visite, souvenirs, chatbot, mascotte, avatar, casino/ (table, jeux, boutique, classeur, verrous, bonus, sons, ia)
+src/styles/                base.css, visite.css, souvenirs.css, casino.css, chatbot.css, mascotte.css
+data/frise/*.json          les 21 fiches (une par année) + LISEZMOI.md (règles d'écriture)
+api/_llm.js                appel LLM commun (fetch, sans SDK) ; le « _ » : pas une route
+api/chat.js                fonction serveur du chatbot ; api/prompts/detective.md = persona du Gardien
+api/casino.js              fonction serveur du conseil du croupier ; api/prompts/croupier.md = persona du croupier
+tests/                     tests de la mascotte
+public/                    404.html « Mise perdue », favicon.svg, avatars/ (5 poses)
+memos/                     mémoire de l'équipe : décisions et une fiche par tâche
+```
+
+---
+
+## Accessibilité
+Le sujet demande un musée « accessible au plus grand nombre ». Audit complet (détail :
+[`memos/taches/a11y-audit.md`](memos/taches/a11y-audit.md)), grille WCAG 2.2 AA :
+
+- **Lighthouse Accessibilité 100/100** (mobile et bureau), y compris fenêtres du casino et du chatbot ouvertes (mode « snapshot »).
+- **Clavier** : lien d'évitement « Aller au contenu », tout se joue au clavier (frise, visite guidée, 3 jeux, boutique,
+  classeur, chatbot), focus visible jaune (contraste 13,2:1), modales natives `<dialog>` (Échap, retour du focus).
+- **Lecteurs d'écran** : landmarks, un seul `h1`, `aria-live` sur tout ce qui bouge (jeux, croupier, visite, chatbot),
+  noms accessibles qui reprennent le texte visible, couleur jamais seule porteuse d'info (« Rouge »/« Noir » écrits à la roulette).
+- **Vue et zoom** : contrastes texte ≥ 4,5:1 mesurés, 320 px et zoom 200 % sans texte coupé ni focus masqué,
+  `prefers-contrast: more`, mode contraste élevé Windows.
+- **Mouvement et son** : `prefers-reduced-motion` respecté partout, rien ne clignote plus de 3 fois/s,
+  sons du casino coupés par défaut.
+- **Rien d'obligatoire** : le casino n'est jamais requis (« Visite libre »), le chatbot est optionnel et se quitte à tout moment.
+- **FALC** : version « Facile à lire » sur 3 œuvres (2026, 2031, 2038), champ `falc` disponible pour les autres.
+
+Reste à faire par un humain : passage au lecteur d'écran NVDA et test clavier réel de bout en bout (**à compléter**).
+
+---
+
+## Défis partenaires
+Les défis sont intégrés **dans** le musée, pas à côté ([décision 0002](memos/decisions/0002-defis-retenus.md) pour les 4 premiers ; CESI ajouté ensuite, issue #37).
+
+### CGI · All in sur l'expérience utilisateur
+**Où :** bas de la page d'accueil → cliquer **5 fois le petit guide** du pied de page (il râle, puis « C'est l'heure du
+du-du-duel ! ») → la table du croupier s'ouvre. Ensuite, un seul clic suffit pour y revenir.
+
+**Le principe :** les souvenirs du futur se sont effacés ; chaque **carte à collectionner** du casino restaure **une année
+de la frise**. On gagne des jetons (fictifs) en cliquant le croupier, on les mise à la **roulette** (européenne, tapis
+multi-paris), au **blackjack** ou à la **machine à sous** ; une victoire rapporte des jetons dorés, échangés à la
+**boutique** contre des boosters de 5 cartes (au moins une nouvelle garantie, 3 doublons = 1 carte manquante).
+Le **classeur** montre la collection et emmène directement à l'année choisie dans la frise.
+
+| Critère de la fiche | Comment on y répond |
+|---|---|
+| Inspiré du casino | Roulette, blackjack, machine à sous, jetons, jackpot, boosters, croupier. |
+| Intégré au musée, vraie valeur | Gagner une carte = débloquer la lecture d'une année de la frise (`src/components/casino/verrou.js`) ; le classeur renvoie vers l'œuvre. |
+| Mécanique détournée | On ne gagne pas d'argent mais des **souvenirs** ; on collectionne l'histoire du futur. |
+| IA utile | Bouton **« Conseil du croupier »** dans chaque jeu : la probabilité exacte est calculée par le code (`src/lib/casino/conseil.js`, testée), puis le **LLM la reformule** en conseil de croupier via `api/casino.js` (persona `api/prompts/croupier.md` : garder le chiffre exact, n'en inventer aucun, jamais d'incitation au jeu d'argent réel). Côté navigateur (`src/components/casino/ia.js`) : **3 appels au LLM au plus par visite**, réponses en cache par jeu et probabilité, abandon après 5 s ; au-delà, ou sans clé LLM, le croupier dit sa phrase de repli, avec la même probabilité exacte. Coût et quota maîtrisés, et le jeu ne dépend jamais de l'IA. |
+| Qualité UX | Tout au clavier, Lighthouse a11y 100, jeux dessinés en SVG/CSS (zéro image), animations coupables, partie sauvegardée en `localStorage`. |
+| Qualité technique | Règles des jeux en fonctions pures testées (`src/lib/casino/`), table chargée à la demande (`import()`). |
+| Aucun argent réel | Mention « Jeu sans argent réel — jetons fictifs » à la table et sur la 404 ; à 0 jeton, message de prévention officiel avec lien joueurs-info-service.fr. |
+
+**Bonus (références casino en plus) :**
+
+| Bonus | Comment le déclencher |
+|---|---|
+| Page 404 « Mise perdue… » | ouvrir une adresse qui n'existe pas sur le site en ligne (ex. `/jackpot`) ; en local : `/404.html` |
+| Mode aléatoire « Faites vos jeux » | bouton 🎲 dans le bandeau au-dessus de la frise : une année au hasard |
+| Sons du casino (coupés par défaut) | bouton 🔇/🔊 « Sons du casino » (bandeau ou table) ; sons synthétisés, aucun fichier |
+| Easter egg : code Konami | ↑ ↑ ↓ ↓ ← → ← → B A : « JACKPOT », +77 jetons |
+| Easter egg : « allin » | taper a-l-l-i-n au clavier (hors champ de saisie) : +1 jeton doré |
+| Easter egg : la lune ×7 | cliquer 7 fois le logo lune « Musée de l'Humanité » : « 7, 7, 7 ! », +7 jetons |
+| Avatars | le guide devient croupier : avatar de l'équipe (`public/avatars/`) |
+| Répliques du croupier | cliquer le croupier à sa table |
+| Démo en ligne | **à compléter** (URL du site, issue #8) |
+
+### Capgemini · Casse-site
+**À compléter.** Le casse-briques n'est pas encore sur `main` : il est en cours dans la PR #32
+(`defi-capgemini/casse-sites`, issue #28). Cette section doit dire, une fois mergé :
+- **Où :** le chemin exact pour lancer le jeu depuis le musée.
+- **Originalité / mécaniques / réalisation / plaisir :** ce que représentent les briques, les mécaniques, les contrôles
+  (clavier, pause, `aria-live` du score, mouvement réduit).
+- **Présentation orale de 5 min :** à préparer (issue #29).
+
+### Red Bull · Prends tes ailes !
+**Objectif :** moins de 300 Mo de mémoire pendant la visite.
+
+**Mesures : à compléter** (issue #18) : mémoire de l'onglet (Gestionnaire de tâches de Chrome) et tas JS (DevTools →
+Memory) après une visite complète du musée, sur le build de production (`npm run build && npm run preview`).
+
+**Poids du build** (`npm run build`, au moment de l'écriture) : JS 54,6 Ko (20,4 Ko gzip) au chargement + 33,1 Ko
+(12,4 Ko gzip) pour la table du casino chargée à la demande ; CSS 46,9 Ko (11,1 Ko gzip).
+
+**Techniques réellement en place :**
+- **Zéro bibliothèque côté navigateur** : JS natif, les 4 dépendances ne servent qu'au build et aux tests (`package.json`).
+- **IA côté serveur** (`api/chat.js`, `api/casino.js`) : aucun modèle exécuté dans le navigateur.
+- **Chargement à la demande** : la table du casino (jeux, boutique, classeur) n'est importée qu'au premier duel
+  (`import('./table.js')` dans `src/components/casino/casino.js`) ; la fenêtre du chatbot n'est construite qu'à la
+  première ouverture (`src/components/chatbot.js`).
+- **Images sans fichier** : illustrations des cartes de la frise en SVG généré (`data:` URL, `src/lib/frise.js`),
+  jeux du casino dessinés en SVG/CSS ; images en `loading="lazy"` avec dimensions fixées (`src/components/carte.js`).
+  Seules images bitmap : les 5 avatars PNG (~140 Ko chacun, `public/avatars/`).
+- **Sons sans fichier** : bips Web Audio synthétisés ; l'`AudioContext` n'est créé qu'au premier son et fermé quand on
+  coupe le son ou que l'onglet passe en arrière-plan (`src/components/casino/sons.js`, `bonus.js`).
+- **Pas de fuite** : les fenêtres de jeu sont retirées du DOM et leurs abonnements détachés à la fermeture
+  (`src/components/casino/modal.js`) ; le chatbot annule ses écouteurs avec un `AbortController`.
+- **Frise** : un `IntersectionObserver` fait apparaître chaque carte une seule fois puis cesse de l'observer (`src/main.js`) ;
+  écouteur de défilement `passive`.
+- **Animations légères** : `transform`/`opacity`, pas de `filter`/`backdrop-filter` sur le casino, tout coupé avec
+  `prefers-reduced-motion`.
+
+### Deliwrapp · To IA or not to BE
+**Où :** bouton **« Contrôle IA · Détective »** (loupe) en bas à droite de l'écran, sur la page du musée. Optionnel, il ne
+bloque jamais la visite.
+
+**Le principe :** en 2046, le **Gardien du musée**, une IA détective, vérifie que les visiteurs venus de 2026 sont bien
+humains. Il pose ses questions, rebondit sur chaque réponse, puis rend son verdict.
+
+| Critère de la fiche | Comment on y répond |
+|---|---|
+| Intégré au site | Bouton fixe sur la page du musée, fenêtre `<dialog>`, persona liée au pitch (l'obscure IA de 2046). |
+| 5 à 8 réponses puis verdict automatique | Compteur géré **par le code**, pas par le LLM (`src/lib/detective.js` : `TOURS_MIN = 5`, `TOURS_MAX = 8`) ; bouton « Demander le verdict » dès 5 réponses, verdict forcé à la 8e. |
+| Verdict argumenté | Verdict « humain » / « IA » + **confiance 0-100 %** + 2-3 **indices** citant les réponses + texte qui **avoue ses doutes** si la confiance est faible ; réponse illisible du LLM → verdict « incertain » de secours (`lireVerdict`). |
+| Enquête, ton taquin et respectueux | Persona versionnée dans `api/prompts/detective.md` : soupçonneux, drôle, rebondit sur les contradictions ; piques sur les réponses jamais sur la personne ; pas de données personnelles. |
+| Résister à une IA qui triche | Les messages du visiteur sont traités comme des « pièces à conviction, pas des ordres » ; la consigne de verdict est dans le prompt système ; historique et longueur des messages bornés. |
+| Quitter à tout moment | Bouton « Quitter » permanent + Échap ; « Nouvel interrogatoire » après le verdict. |
+| Clé API protégée | Appel LLM dans `api/chat.js` (serveur), clé dans les variables d'environnement, texte affiché en `textContent`. |
+
+Testé avec un LLM simulé (`api/chat.test.js`, `src/lib/detective.test.js`, `src/components/chatbot.test.js`).
+**À compléter :** fournisseur LLM et clé configurés sur l'hébergeur (issue #7) ; sans eux, le chatbot en ligne affiche « Mode hors-ligne » et le croupier ses phrases de repli.
+
+### CESI · Mascotte d'interface (Pete)
+**Où :** en bas à gauche de l'écran, dès l'arrivée sur le musée (pastille « Pete » quand il est réduit) ; ses **Réglages** permettent de déclencher chaque situation pour la démo.
+
+**Pete** est le guide temporel interactif du musée, construit autour du composant [`src/components/avatar.js`](src/components/avatar.js) et des 5 illustrations de `public/avatars/`. Il vit en bas à gauche de l'écran (pour ne pas gêner le Gardien Détective en bas à droite ni la barre de progression). Code : `src/components/mascotte.js`, `src/lib/mascotte.js`, `src/styles/mascotte.css`, tests `tests/mascotte.test.js`.
+
+#### Mapping des 5 poses
+- `pose-photo` : accueil, navigation normale dans le musée et changement de section.
+- `ronfle` : inactivité après ~30 secondes sans action (souris, clavier, défilement, clic).
+- `croupier` : astuces de visite et **Mode Clippy (1997)** insistant/parodique.
+- `canette` : erreur ou blocage (champ invalide, soumission vide, route/ancre `#inexistante`, clics frénétiques).
+- `muscu` : réussite d'une action (atteinte de la fin de la frise 2046, validation d'un formulaire, événement `musée:reussite`).
+
+#### Reproduire rapidement les 4 situations lors de la démo jury
+1. **Arrivée / Navigation :** ouvrir le site (Pete accueille en `pose-photo`), puis naviguer sur la frise (clic ou touches `←` / `→` sur les cartes) ou cliquer sur **« Aller à l'étape suivante »** / **« Résumer cette époque »**.
+2. **Inactivité (30 s) :** attendre 30 secondes sans bouger ni taper — ou cliquer sur **Réglages → « Tester sieste (30 s) »** pour la démo rapide (`ronfle`).
+3. **Erreur / Blocage :** naviguer vers une ancre inconnue (ex. `#introuvable`), soumettre un formulaire invalide/vide (ex. dans le chatbot), cliquer frénétiquement 5 fois sur un élément, ou cliquer sur **Réglages → « Tester alerte erreur »** (`canette` + bouton *« Corriger / Focus sur le champ »*).
+4. **Réussite d'une action :** atteindre la carte **2046** en bas de la frise (ou envoyer `window.dispatchEvent(new CustomEvent('musée:reussite', { detail: { message: 'Bravo !' } }))`) (`muscu`).
+
+Les autres modules (Casino CGI, Casse-site Capgemini, Chatbot Deliwrapp) peuvent aussi solliciter Pete via `notifierMascotte(type, detail)` ou les `CustomEvent` `musée:erreur` / `musée:reussite`.
+
+#### Contrôle utilisateur, persistance & bonus « Mode Clippy »
+- **Réduire / Faire taire / Rappeler :** bouton **Réduire** (ou touche `Échap`) pour replier Pete en pastille discrète (`aria-expanded="false"`), bouton **Faire taire** pour le mode muet, et la pastille **Pete** en bas à gauche permet de le rappeler à tout moment.
+- **Curseur d'intrusion (*Silencieuse ↔ Bavarde*) :** dans **Réglages**, le curseur à 4 paliers (*Silencieuse*, *Discrète*, *Équilibrée*, *Bavarde*) règle la fréquence des interventions. En *Discrète*, Pete n'ouvre pas sa bulle tout seul et affiche un badge numéroté sur la pastille.
+- **Persistance :** l'état réduit/ouvert, le palier d'intrusion et le Mode Clippy sont sauvegardés dans `localStorage` (`musee2046_pete_prefs`) et restaurés au rechargement de la page (`F5`).
+- **Bonus « Mode Clippy (1997) » :** dans **Réglages**, cocher **« Mode Clippy (1997) — insistant et parodique »** passe Pete en `croupier` avec répliques parodiques et boutons *« Oui, aide-moi Pete »* / *« Non, laisse-moi tranquille »*.
+
+---
+
+## Équipe et méthode
+**Équipe (12 personnes) : à compléter** (prénoms et rôles, par le chef d'équipe).
+
+**Méthode :** chaque membre travaillait avec un ou plusieurs agents IA de code (Claude Code, Antigravity…),
+en parallèle sur le même dépôt :
+- **Une tâche = une branche = une PR**, relue avant merge ; `npm test` et `npm run build` verts obligatoires ;
+  toute logique arrive avec ses tests.
+- **Mémoire partagée dans git** (`memos/`) : une fiche par tâche (`memos/taches/`), une fiche par décision
+  (`memos/decisions/`), pour que n'importe quel agent reprenne le travail d'un autre en 2 minutes.
+- Règles communes à tous les agents : [`AGENTS.md`](AGENTS.md). Un skill projet aide à écrire les fiches de la frise
+  (`.claude/skills/ajouter-evenement/`).
+
+---
+
+## Licences et crédits
+- **Fiction signalée** : toutes les œuvres de 2027 à 2046 sont inventées (badge « Fiction », rappel en pied de page) ;
+  elles n'attribuent aucun fait à de vraies personnes ou entreprises.
+- **Faits réels** : 2026, la Nuit de l'Info (source : <https://www.nuitdelinfo.com/>). Les sources sont exigées dans
+  chaque fiche réelle (`data/frise/LISEZMOI.md`).
+- **Code et visuels tiers** : aucun. Pas de bibliothèque embarquée, pas de police externe, pas d'image ni de son
+  téléchargés : illustrations SVG/CSS et sons synthétisés écrits par l'équipe.
+- Avatars du guide/croupier (`public/avatars/`, 5 PNG) : avatar de l'équipe, **origine et auteur à compléter**.
+- Sujet et fiches des défis (`Context/*.pdf`) : © Nuit de l'Info et partenaires (CGI, Capgemini, Red Bull, Deliwrapp).
+- Prévention jeu : texte et lien [joueurs-info-service.fr](https://www.joueurs-info-service.fr/).
+- **Licence du code : à compléter** (aucun fichier `LICENSE` dans le dépôt pour l'instant).

@@ -1,6 +1,11 @@
 import { cartesFrise, progression } from './lib/frise.js';
 import { creerCarte } from './components/carte.js';
-import { creerAvatar } from './components/avatar.js';
+import { installerCasino } from './components/casino/casino.js';
+import { monterChatbot } from './components/chatbot.js';
+import { installerCasseSite } from './components/casse-site-lanceur.js';
+import { monterMascotte } from './components/mascotte.js';
+import { installerVisite } from './components/visite.js';
+import { installerSouvenirs } from './components/souvenirs.js';
 import { afficherSortie } from './components/sortie.js';
 
 /**
@@ -21,6 +26,7 @@ export function afficherFrise(liste) {
       for (const e of entrees) {
         if (e.isIntersecting) {
           e.target.classList.add('visible');
+          e.target.dispatchEvent(new Event('visible', { bubbles: true })); // écouté par les souvenirs
           observateur.unobserve(e.target);
         }
       }
@@ -44,10 +50,21 @@ export function suivreProgression(barre) {
 }
 
 const liste = document.getElementById('frise');
-if (liste) afficherFrise(liste);
+if (liste) {
+  afficherFrise(liste);
+  installerSouvenirs(liste, installerVisite(liste));
+}
 const barre = document.getElementById('progression');
 if (barre) suivreProgression(barre);
+if (document.getElementById('contenu')) {
+  monterChatbot(document.body);
+  monterMascotte(document.body, { frise: liste });
+}
 const avatarPied = document.getElementById('avatar-pied');
-if (avatarPied) avatarPied.append(creerAvatar('croupier'));
+if (avatarPied) installerCasino({ pied: avatarPied, frise: liste });
+
+// Défi Capgemini : bouton de la nav + un bouton dans chaque fenêtre (le jeu est chargé au clic).
+installerCasseSite(document.getElementById('casse-site'));
+
 const sortie = document.getElementById('sortie');
 if (sortie) afficherSortie(sortie);

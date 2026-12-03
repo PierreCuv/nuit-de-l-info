@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { cartesFrise, imageParDefaut, progression } from './frise.js';
+import { cartesFrise, imageParDefaut, indexCarteSuivante, nbColonnes, progression, texteProgression } from './frise.js';
 
 describe('cartesFrise', () => {
   it('donne une carte par an de 2026 à 2046 par défaut', () => {
@@ -15,12 +15,19 @@ describe('cartesFrise', () => {
     expect(demain.fiction).toBe(true);
   });
 
-  it('remplit titre, texte, image et alt', () => {
+  it('reprend la fiche de data/frise et ajoute image et alt', () => {
     const [carte] = cartesFrise(2030, 2030);
-    expect(carte.titre).toContain('2030');
-    expect(carte.texte).toMatch(/^Lorem ipsum/);
+    expect(carte.titre).toBe('Plus un seul toit sans soleil');
+    expect(carte.texte).toMatch(/^Un peintre en bâtiment/);
     expect(carte.image).toBe(imageParDefaut(2030));
-    expect(carte.alt).toContain('2030');
+    expect(carte.alt).toBe(''); // image par défaut décorative
+    expect(carte).not.toHaveProperty('falc');
+  });
+
+  it('transmet la version FALC quand la fiche en a une (au moins 3 fiches)', () => {
+    const avecFalc = cartesFrise().filter((c) => c.falc);
+    expect(avecFalc.length).toBeGreaterThanOrEqual(3);
+    expect(cartesFrise(2031, 2031)[0].falc).toMatch(/^En 2031/);
   });
 
   it('renvoie une liste vide si debut > fin', () => {
@@ -47,5 +54,58 @@ describe('progression', () => {
     [0, 800, 1000, 1],
   ])('haut=%i total=%i fenetre=%i -> %d', (haut, total, fenetre, attendu) => {
     expect(progression(haut, total, fenetre)).toBe(attendu);
+  });
+});
+
+describe('indexCarteSuivante', () => {
+  it.each([
+    [5, 'ArrowRight', 6],
+    [5, 'ArrowLeft', 4],
+    [5, 'ArrowDown', 7],
+    [5, 'ArrowUp', 3],
+    [20, 'ArrowRight', 20],
+    [0, 'ArrowLeft', 0],
+    [19, 'ArrowDown', 20],
+    [20, 'ArrowDown', 20],
+    [1, 'ArrowUp', 0],
+    [-1, 'ArrowRight', 0],
+    [-1, 'ArrowDown', 0],
+    [-1, 'ArrowLeft', 20],
+    [-1, 'ArrowUp', 20],
+  ])('index=%i touche=%s -> %i', (index, touche, attendu) => {
+    expect(indexCarteSuivante(index, touche, 21)).toBe(attendu);
+  });
+
+  it('ignore les autres touches et les listes vides', () => {
+    expect(indexCarteSuivante(3, 'Enter', 21)).toBeNull();
+    expect(indexCarteSuivante(-1, 'ArrowRight', 0)).toBeNull();
+  });
+});
+
+describe('indexCarteSuivante selon les colonnes', () => {
+  it('↑/↓ sautent du nombre de colonnes affichées', () => {
+    expect(indexCarteSuivante(5, 'ArrowDown', 21, 1)).toBe(6);
+    expect(indexCarteSuivante(5, 'ArrowUp', 21, 1)).toBe(4);
+    expect(indexCarteSuivante(5, 'ArrowDown', 21, 2)).toBe(7);
+    expect(indexCarteSuivante(5, 'ArrowRight', 21, 1)).toBe(6);
+  });
+});
+
+describe('nbColonnes', () => {
+  it.each([
+    [[10, 300, 10, 300], 2],
+    [[40, 40, 40], 1],
+    [[10, 300], 2],
+    [[10], 1],
+    [[], 1],
+  ])('%j -> %i', (gauches, attendu) => {
+    expect(nbColonnes(gauches)).toBe(attendu);
+  });
+});
+
+describe('texteProgression', () => {
+  it("annonce la position ou le nombre d'œuvres", () => {
+    expect(texteProgression(2, 21)).toBe('Œuvre 3 sur 21');
+    expect(texteProgression(-1, 21)).toBe('21 œuvres à découvrir');
   });
 });

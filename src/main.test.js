@@ -41,9 +41,37 @@ describe('afficherFrise', () => {
     expect(observe).toHaveBeenCalledTimes(21);
 
     const [premiere, seconde] = ol.children;
+    const vues = [];
+    ol.addEventListener('visible', (ev) => vues.push(ev.target));
     rappel([{ isIntersecting: true, target: premiere }, { isIntersecting: false, target: seconde }]);
     expect(premiere.classList.contains('visible')).toBe(true);
     expect(seconde.classList.contains('visible')).toBe(false);
     expect(unobserve).toHaveBeenCalledWith(premiere);
+    expect(vues).toEqual([premiere]); // les souvenirs écoutent cet événement
+  });
+});
+
+describe('chargement de la page', () => {
+  it('monte la frise et la barre de visite guidée quand #frise existe', async () => {
+    vi.stubGlobal('IntersectionObserver', undefined);
+    document.body.innerHTML = '<ol id="frise"></ol>';
+    vi.resetModules();
+    await import('./main.js');
+    expect(document.querySelectorAll('#frise .carte')).toHaveLength(21);
+    expect(document.querySelector('nav.visite')?.nextElementSibling?.id).toBe('frise');
+    expect(document.querySelector('nav.visite .souvenirs__compteur')).not.toBeNull();
+    document.body.replaceChildren();
+    vi.unstubAllGlobals();
+  });
+
+  it('monte le chatbot et la mascotte Pete quand #contenu existe', async () => {
+    vi.stubGlobal('IntersectionObserver', undefined);
+    document.body.innerHTML = '<main id="contenu"><ol id="frise"></ol></main>';
+    vi.resetModules();
+    await import('./main.js');
+    expect(document.querySelector('.detective-lanceur')).not.toBeNull();
+    expect(document.querySelector('.mascotte')).not.toBeNull();
+    document.body.replaceChildren();
+    vi.unstubAllGlobals();
   });
 });

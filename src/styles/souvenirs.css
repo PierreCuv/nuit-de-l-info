@@ -1,0 +1,19 @@
+/* Souvenirs qui s'effacent : seule la décoration s'efface (image floue, bordure en pointillés).
+   Le texte reste net ; le titre passe en --texte-doux (≥ 9.9:1 sur la carte). */
+.souvenirs { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .75rem; }
+.souvenirs__compteur { margin: 0; }
+.souvenirs__bascule.souvenirs__bascule { background: transparent; color: var(--texte); border: 2px solid var(--jaune); }
+
+/* Effet seulement si le visiteur n'a demandé ni moins d'animations ni plus de contraste. */
+@media (prefers-reduced-motion: no-preference) and (prefers-contrast: no-preference) {
+  .frise:not(.souvenirs-off) .etape .carte__image { transition: filter 1.6s ease .6s, opacity 1.6s ease .6s; }
+  .frise:not(.souvenirs-off) .etape .carte h2 { transition: color 1.6s ease .6s; }
+  .frise:not(.souvenirs-off) .effacee .carte__image { filter: blur(4px) grayscale(1); opacity: .4; }
+  .frise:not(.souvenirs-off) .effacee .carte { border-style: dashed; }
+  .frise:not(.souvenirs-off) .effacee .carte h2 { color: var(--texte-doux); }
+}
+
+/* Effet désactivé d'office : le bouton ne servirait à rien. */
+@media (prefers-reduced-motion: reduce), (prefers-contrast: more) {
+  .souvenirs__bascule { display: none; }
+}

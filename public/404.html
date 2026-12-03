@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Mise perdue · Musée de l'Humanité</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <style>
+      :root { color-scheme: dark; }
+      body {
+        margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 1rem;
+        font-family: system-ui, sans-serif; line-height: 1.5; text-align: center;
+        background: radial-gradient(circle at 50% 30%, #0f6b3a, #050f2c 70%); color: #f5f7ff;
+      }
+      main { max-width: 34rem; }
+      h1 { margin: .5rem 0; font-size: clamp(2rem, 7vw, 3.25rem); color: #ffd400; }
+      .roue { width: 9rem; height: 9rem; animation: tourne 6s linear infinite; }
+      a {
+        display: inline-block; margin-top: 1rem; padding: .7rem 1.4rem; border-radius: 999px;
+        background: #ffd400; color: #050f2c; font-weight: 700; text-decoration: none;
+      }
+      a:hover { background: #f5f7ff; }
+      a:focus-visible { outline: 3px solid #f5f7ff; outline-offset: 3px; }
+      small { display: block; margin-top: 1.5rem; color: #c9d3f2; }
+      @keyframes tourne { to { transform: rotate(360deg); } }
+      @media (prefers-reduced-motion: reduce) { .roue { animation: none; } }
+    </style>
+  </head>
+  <body>
+    <main>
+      <svg class="roue" viewBox="0 0 100 100" aria-hidden="true">
+        <circle cx="50" cy="50" r="48" fill="#6b3a1c" />
+        <circle cx="50" cy="50" r="38" fill="none" stroke="#c62828" stroke-width="14" stroke-dasharray="10 10" />
+        <circle cx="50" cy="50" r="38" fill="none" stroke="#151515" stroke-width="14" stroke-dasharray="10 10" stroke-dashoffset="10" />
+        <circle cx="50" cy="50" r="22" fill="#e8c66a" />
+        <text x="50" y="57" text-anchor="middle" font-size="20" font-weight="700" fill="#050f2c">404</text>
+      </svg>
+      <h1>Mise perdue…</h1>
+      <p>La bille est tombée sur le <strong>404</strong>, une case qui n'existe pas sur la roue. Cette page non plus.</p>
+      <p>Bonne nouvelle : au musée, on ne perd que des jetons fictifs. Les souvenirs, eux, vous attendent.</p>
+      <a href="/">Retour au musée</a>
+      <small>Jeu sans argent réel — jetons fictifs.</small>
+    </main>
+  </body>
+</html>
