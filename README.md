@@ -218,7 +218,7 @@ humains. Il pose ses questions, rebondit sur chaque réponse, puis rend son verd
 | Clé API protégée | Appel LLM dans `api/chat.js` (serveur), clé dans les variables d'environnement, texte affiché en `textContent`. |
 
 Testé avec un LLM simulé (`api/chat.test.js`, `src/lib/detective.test.js`, `src/components/chatbot.test.js`).
-**À compléter :** fournisseur LLM et clé configurés sur l'hébergeur (issue #7) ; sans eux, le chatbot en ligne affiche « Mode hors-ligne » et le croupier ses phrases de repli.
+**Fournisseur LLM :** offre gratuite de Groq (`llama-3.3-70b-versatile`), secours Gemini (décision `memos/decisions/0006-llm-gratuit.md`). **À compléter :** clé configurée sur Vercel (issue #7) ; sans elle, le chatbot en ligne affiche « Mode hors-ligne » et le croupier ses phrases de repli.
 
 ### CESI · Mascotte d'interface (Pete)
 **Où :** en bas à gauche de l'écran, dès l'arrivée sur le musée (pastille « Pete » quand il est réduit) ; ses **Réglages** permettent de déclencher chaque situation pour la démo.
