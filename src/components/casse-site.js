@@ -1,6 +1,6 @@
 import { el } from '../lib/dom.js';
 import { creerMonde, definirSol, desintegrer, recasser, frapper, restaurer, toutRestaurer, avancer, charge, enfoncement, ETAT_VOL, ETAT_RETOUR } from '../lib/casse-site.js';
-import { photographier, couleursParCellule } from './casse-site-photo.js';
+import { photographier, photographierPseudo, boitePseudo, peint, couleursParCellule } from './casse-site-photo.js';
 import '../styles/casse-site.css';
 
 /** Taille d'une particule, en pixels CSS. */
@@ -32,16 +32,23 @@ const NOMS = { H1: 'Le titre', H2: 'Le sous-titre', H3: 'Le sous-titre', P: 'Le 
  */
 export function activerCasseSite({ retourFocus, maxParticules = MAX_PARTICULES } = {}) {
   const densite = devicePixelRatio || 1;
-  // Le monde couvre toute la page (coordonnées de page, en cellules) ; l'écran n'en montre qu'une partie.
+  // Scène : la page, ou la fenêtre modale ouverte par-dessus (casino…), qui défile toute seule.
+  const scene = fenetreOuverte();
+  const racine = scene ?? document.body;
+  const vueX = scene ? () => scene.scrollLeft : () => scrollX;
+  const vueY = scene ? () => scene.scrollTop : () => scrollY;
+  const defiler = (dy) => (scene ?? globalThis).scrollBy(0, dy);
+  // Le monde couvre toute la scène (coordonnées de page, en cellules) ; l'écran n'en montre qu'une partie.
   const largeur = Math.ceil(innerWidth / CELLULE);
-  const hauteur = Math.ceil(Math.max(document.documentElement.scrollHeight, innerHeight) / CELLULE);
+  const hauteur = Math.ceil((scene ? innerHeight + scene.scrollHeight : Math.max(document.documentElement.scrollHeight, innerHeight)) / CELLULE);
   const vueL = largeur;
   const vueH = Math.ceil(innerHeight / CELLULE) + 1;
   const monde = creerMonde(largeur, hauteur);
   /**
    * Éléments cassés, positions en px de page. `source` = photo intacte, `masque` = ce qui en reste
    * (on y efface chaque particule qui part, on la redessine quand elle revient).
-   * @type {Map<string, { noeud: HTMLElement, x: number, y: number, source: HTMLCanvasElement, masque: HTMLCanvasElement, alpha: HTMLCanvasElement, ctxAlpha: CanvasRenderingContext2D, trous: ImageData, l: number, sale: boolean }>}
+   * `cote` = 'before' / 'after' pour un pseudo-élément cassé seul (ex. le trait de la frise).
+   * @type {Map<string, { noeud: HTMLElement, cote?: string, x: number, y: number, source: HTMLCanvasElement, masque: HTMLCanvasElement, alpha: HTMLCanvasElement, ctxAlpha: CanvasRenderingContext2D, trous: ImageData, l: number, sale: boolean }>}
    */
   const elements = new Map();
   let outil = 'marteau';
@@ -70,6 +77,33 @@ export function activerCasseSite({ retourFocus, maxParticules = MAX_PARTICULES }
     quitter: el('button', { type: 'button' }, '✖ Quitter'),
   };
   const barre = el('div', { class: 'casse-site-barre', role: 'toolbar', 'aria-label': 'Outils de démolition' }, ...Object.values(boutons), annonce);
+  // Dans une fenêtre modale, le jeu se met au-dessus d'elle (couche du dessus, en « popover »)
+  // tout en restant dedans : le reste de la page est inerte, pas lui.
+  const couche = scene ? el('div', { class: 'casse-site-couche', popover: 'manual' }, toile, barre) : null;
+
+  /** Montre / cache un élément ou un pseudo-élément cassé ('' = rendu à la page tel quel). */
+  const touches = new Map(); // nœud touché -> ses pseudo-éléments cachés
+  function voir(noeud, cote, etat) {
+    if (!touches.has(noeud)) touches.set(noeud, new Set());
+    if (cote) {
+      const caches = touches.get(noeud);
+      if (etat === 'cache') caches.add(cote);
+      else caches.delete(cote);
+      const liste = [...caches].join(' ');
+      if (liste) noeud.dataset.casseCache = liste;
+      else delete noeud.dataset.casseCache;
+    } else {
+      // 'visible' explicite : un morceau réparé se voit même si son conteneur est encore cassé.
+      noeud.style.visibility = { cache: 'hidden', vu: 'visible' }[etat] ?? '';
+    }
+  }
+  function toutRendre() {
+    for (const noeud of touches.keys()) {
+      noeud.style.visibility = '';
+      delete noeud.dataset.casseCache;
+    }
+    touches.clear();
+  }
 
   function choisirOutil(nom) {
     outil = nom;
@@ -80,39 +114,42 @@ export function activerCasseSite({ retourFocus, maxParticules = MAX_PARTICULES }
     toile.style.touchAction = nom === 'marteau' ? 'pan-y' : 'none';
   }
 
-  const ignore = (noeud) => noeud.closest('.casse-site-barre, .casse-site-toile, [data-casse-site-ignorer]');
+  const ignore = (noeud) => noeud.closest('.casse-site-couche, .casse-site-barre, .casse-site-toile, [data-casse-site-ignorer]');
   const aLEcran = (r) => r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth;
+  const ecran = innerWidth * innerHeight;
 
-  /** Fixe ou collé à l'écran (barre de progression, bouton du chatbot…) : il flotte, il ne fait pas partie de la page. */
-  const flotte = (noeud) => ['fixed', 'sticky'].includes(getComputedStyle(noeud).position);
-  function flottant(noeud) {
-    for (let n = noeud; n && n !== document.body; n = n.parentElement) if (flotte(n)) return true;
-    return false;
+  /** Cassable : visible, pas une pièce du jeu, et pas plus grand que `part` de l'écran (pas toute la page d'un bloc). */
+  function cassable(noeud, part = 0.4) {
+    if (!(noeud instanceof HTMLElement) || noeud === document.body || noeud === document.documentElement) return false;
+    if (ignore(noeud) || getComputedStyle(noeud).visibility === 'hidden') return false;
+    const r = noeud.getBoundingClientRect();
+    return r.width >= CELLULE && r.height >= CELLULE && r.width * r.height < ecran * part;
   }
 
-  /** Cassable : visible, pas trop grand (pas toute la page), pas flottant et pas une pièce du jeu. */
-  function cassable(noeud) {
-    if (!(noeud instanceof HTMLElement) || noeud === document.body || noeud === document.documentElement) return false;
-    if (ignore(noeud) || getComputedStyle(noeud).visibility === 'hidden' || flottant(noeud)) return false;
-    const r = noeud.getBoundingClientRect();
-    return r.width >= CELLULE && r.height >= CELLULE && r.width * r.height < innerWidth * innerHeight * 0.4;
+  /** Pseudo-élément peint encore visible (son hôte n'est pas déjà cassé). */
+  function pseudoCassable(noeud, cote) {
+    if (ignore(noeud) || touches.get(noeud)?.has(cote) || getComputedStyle(noeud).visibility === 'hidden') return null;
+    return boitePseudo(noeud, cote);
   }
 
   /**
-   * Désintègre un élément du DOM à partir du point d'impact (en cellules de page).
+   * Désintègre un élément du DOM (ou un de ses pseudo-éléments) à partir du point d'impact (en cellules de page).
+   * @param {'before' | 'after'} [cote]
    * @returns {number} nombre de particules créées
    */
-  function casser(noeud, impact) {
+  function casser(noeud, impact, cote) {
     if (monde.grains.length >= maxParticules) return 0;
-    const r = noeud.getBoundingClientRect();
-    const [gauche, haut] = [r.left + scrollX, r.top + scrollY]; // coordonnées de page
+    const r = cote ? boitePseudo(noeud, cote) : noeud.getBoundingClientRect();
+    const [gauche, haut] = [r.left + vueX(), r.top + vueY()]; // coordonnées de page
     const rect = {
       x: Math.floor(gauche / CELLULE), y: Math.floor(haut / CELLULE),
       l: Math.ceil((gauche + r.width) / CELLULE) - Math.floor(gauche / CELLULE),
       h: Math.ceil((haut + r.height) / CELLULE) - Math.floor(haut / CELLULE),
     };
     const page = { x: rect.x * CELLULE, y: rect.y * CELLULE };
-    const source = photographier(noeud, { x: page.x - scrollX, y: page.y - scrollY, l: rect.l * CELLULE, h: rect.h * CELLULE }, densite);
+    const zone = { x: page.x - vueX(), y: page.y - vueY(), l: rect.l * CELLULE, h: rect.h * CELLULE };
+    // La fenêtre du casino garde son fond (c'est sa « page ») ; ailleurs, un fond couleur de page ne fait pas de sable.
+    const source = cote ? photographierPseudo(noeud, cote, zone, densite) : photographier(noeud, zone, densite, noeud === scene);
     const couleurs = couleursParCellule(source, rect.l, rect.h, CELLULE * densite);
     const id = `e${suivant++}`;
     const premier = monde.grains.length;
@@ -135,22 +172,30 @@ export function activerCasseSite({ retourFocus, maxParticules = MAX_PARTICULES }
     const masque = el('canvas'); // image affichée = source découpée par le masque
     masque.width = source.width;
     masque.height = source.height;
-    elements.set(id, { noeud, ...page, source, masque, alpha, ctxAlpha, trous, l: rect.l, sale: true });
-    noeud.style.visibility = 'hidden';
-    annonce.textContent = `${NOMS[noeud.tagName] ?? "L'élément"} part en poussière : ${n} particules !`;
+    elements.set(id, { noeud, cote, ...page, source, masque, alpha, ctxAlpha, trous, l: rect.l, sale: true });
+    voir(noeud, cote, 'cache');
+    annonce.textContent = `${cote ? 'Le décor' : NOMS[noeud.tagName] ?? "L'élément"} part en poussière : ${n} particules !`;
     return n;
   }
 
-  const enCellules = (ev) => ({ x: (ev.clientX + scrollX) / CELLULE, y: (ev.clientY + scrollY) / CELLULE });
-  const centreEcran = () => ({ x: (scrollX + innerWidth / 2) / CELLULE, y: (scrollY + innerHeight / 2) / CELLULE });
+  const enCellules = (ev) => ({ x: (ev.clientX + vueX()) / CELLULE, y: (ev.clientY + vueY()) / CELLULE });
+  const centreEcran = () => ({ x: (vueX() + innerWidth / 2) / CELLULE, y: (vueY() + innerHeight / 2) / CELLULE });
 
   function coupDeMarteau(ev) {
     const p = enCellules(ev);
     if (frapper(monde, p.x, p.y, RAYON_MARTEAU)) return;
-    toile.style.pointerEvents = 'none';
+    const devant = couche ?? toile;
+    devant.style.pointerEvents = 'none';
     const cible = document.elementFromPoint(ev.clientX, ev.clientY);
-    toile.style.pointerEvents = '';
-    if (cassable(cible)) casser(cible, p);
+    devant.style.pointerEvents = '';
+    if (cassable(cible)) return casser(cible, p);
+    // Trop grand pour être cassé d'un bloc (ex. la frise) : on casse son décor peint sous le marteau (son trait).
+    for (let n = cible; n instanceof HTMLElement; n = n.parentElement) {
+      for (const cote of ['before', 'after']) {
+        const b = pseudoCassable(n, cote);
+        if (b && ev.clientX >= b.left - 4 && ev.clientX <= b.right + 4 && ev.clientY >= b.top && ev.clientY <= b.bottom) return casser(n, p, cote);
+      }
+    }
   }
 
   function coupDeBaguette(ev) {
@@ -160,7 +205,7 @@ export function activerCasseSite({ retourFocus, maxParticules = MAX_PARTICULES }
   }
 
   function casserAuHasard() {
-    const candidats = [...document.body.querySelectorAll('*')].filter(
+    const candidats = [...racine.querySelectorAll('*')].filter(
       (n) => !n.firstElementChild && cassable(n) && aLEcran(n.getBoundingClientRect()),
     );
     if (candidats.length === 0) {
@@ -169,13 +214,13 @@ export function activerCasseSite({ retourFocus, maxParticules = MAX_PARTICULES }
     }
     const cible = candidats[Math.floor(Math.random() * candidats.length)];
     const r = cible.getBoundingClientRect();
-    casser(cible, { x: (r.left + scrollX + r.width / 2) / CELLULE, y: (r.top + scrollY + r.height / 2) / CELLULE });
+    casser(cible, { x: (r.left + vueX() + r.width / 2) / CELLULE, y: (r.top + vueY() + r.height / 2) / CELLULE });
   }
 
   /** Les plus grands blocs cassables de toute la page (une carte entière plutôt que ses morceaux). */
   function blocsDeLaPage(noeud, blocs = []) {
     for (const enfant of noeud.children) {
-      if (!(enfant instanceof HTMLElement) || ignore(enfant) || flotte(enfant)) continue;
+      if (!(enfant instanceof HTMLElement) || ignore(enfant)) continue;
       if (cassable(enfant)) blocs.push(enfant);
       else blocsDeLaPage(enfant, blocs);
     }
@@ -189,9 +234,18 @@ export function activerCasseSite({ retourFocus, maxParticules = MAX_PARTICULES }
     // Les éléments déjà cassés puis à moitié restaurés repartent aussi.
     for (const id of elements.keys()) n += recasser(monde, id, impact);
     // Du plus proche au plus loin : si le budget de particules est atteint, c'est le bas de page qui tient bon.
-    const distance = (bloc) => Math.abs(bloc.getBoundingClientRect().top + scrollY - impact.y * CELLULE);
-    const blocs = blocsDeLaPage(document.body).sort((a, b) => distance(a) - distance(b));
+    const distance = (bloc) => Math.abs(bloc.getBoundingClientRect().top + vueY() - impact.y * CELLULE);
+    const blocs = blocsDeLaPage(racine).sort((a, b) => distance(a) - distance(b));
     for (const bloc of blocs) n += casser(bloc, impact);
+    // Puis le décor : pseudo-éléments peints (trait de la frise, pastilles…), et enfin les grands
+    // conteneurs qui ont leur propre fond (sections, fenêtre du casino), du plus profond au plus large.
+    const tous = [...racine.querySelectorAll('*'), ...(scene ? [scene] : [])];
+    for (const noeud of tous) {
+      for (const cote of ['before', 'after']) if (pseudoCassable(noeud, cote)) n += casser(noeud, impact, cote);
+    }
+    for (const noeud of tous.reverse()) {
+      if (cassable(noeud, 3) && (noeud === scene || peint(getComputedStyle(noeud)))) n += casser(noeud, impact);
+    }
     const plein = monde.grains.length >= maxParticules;
     annonce.textContent = !n ? 'Plus rien à casser ici !'
       : plein ? `${n} particules ! Le musée est saturé de poussière : répare un peu pour casser le reste.`
@@ -222,10 +276,12 @@ export function activerCasseSite({ retourFocus, maxParticules = MAX_PARTICULES }
     for (const g of partis) marquer(g, 0);
     for (const g of arrives) marquer(g, 255);
     for (const id of repares) {
-      elements.get(id).noeud.style.visibility = '';
+      const { noeud, cote } = elements.get(id);
+      voir(noeud, cote, 'vu');
       elements.delete(id);
       annonce.textContent = 'Un morceau du musée est réparé.';
     }
+    if (repares.length && elements.size === 0) toutRendre(); // tout est réparé : la page redevient elle-même
   }
 
   function dessiner() {
@@ -233,13 +289,13 @@ export function activerCasseSite({ retourFocus, maxParticules = MAX_PARTICULES }
     ctx.clearRect(0, 0, toile.width, toile.height);
     // Éléments (ce qui reste accroché) : seulement ceux à l'écran, recomposés seulement s'ils ont changé.
     for (const e of elements.values()) {
-      if (e.y > scrollY + innerHeight || e.y + e.masque.height / densite < scrollY) continue;
+      if (e.y > vueY() + innerHeight || e.y + e.masque.height / densite < vueY()) continue;
       if (e.sale) recomposer(e);
-      ctx.drawImage(e.masque, Math.round((e.x - scrollX) * densite), Math.round((e.y - scrollY) * densite));
+      ctx.drawImage(e.masque, Math.round((e.x - vueX()) * densite), Math.round((e.y - vueY()) * densite));
     }
     // Le sable de la partie visible : recopié d'un bloc depuis la grille des couleurs (le monde fait la
     // largeur de l'écran, donc les lignes visibles sont contiguës).
-    const y0 = Math.floor(scrollY / CELLULE);
+    const y0 = Math.floor(vueY() / CELLULE);
     const visible = monde.teinte.subarray(y0 * vueL, Math.min(monde.hauteur, y0 + vueH) * vueL);
     pixelsCalque.set(visible);
     pixelsCalque.fill(0, visible.length);
@@ -258,7 +314,7 @@ export function activerCasseSite({ retourFocus, maxParticules = MAX_PARTICULES }
     ctxCalque.putImageData(imageCalque, 0, 0);
     ctx.imageSmoothingEnabled = false;
     const cote = CELLULE * densite;
-    ctx.drawImage(calque, Math.round(-scrollX * densite), Math.round((y0 * CELLULE - scrollY) * densite), vueL * cote, vueH * cote);
+    ctx.drawImage(calque, Math.round(-vueX() * densite), Math.round((y0 * CELLULE - vueY()) * densite), vueL * cote, vueH * cote);
   }
 
   // Poids des débris : la page descend jusqu'à l'enfoncement voulu. Elle ne remonte jamais toute seule
@@ -287,7 +343,7 @@ export function activerCasseSite({ retourFocus, maxParticules = MAX_PARTICULES }
   function image(maintenant) {
     retard = Math.min(retard + (precedent ? maintenant - precedent : PAS_MS), PAS_MS * 4);
     precedent = maintenant;
-    definirSol(monde, (scrollY + innerHeight) / CELLULE); // le sol suit le bas de l'écran
+    definirSol(monde, (vueY() + innerHeight) / CELLULE); // le sol suit le bas de l'écran
     const cible = peser();
     enfonce = Math.min(enfonce, cible); // allégée : la prochaine casse la refait descendre à partir d'ici
     let deplacement = 0;
@@ -297,7 +353,7 @@ export function activerCasseSite({ retourFocus, maxParticules = MAX_PARTICULES }
     }
     if (deplacement) {
       enfonce += deplacement;
-      scrollBy(0, deplacement);
+      defiler(deplacement);
     }
     dessiner();
     boucle = requestAnimationFrame(image);
@@ -316,9 +372,10 @@ export function activerCasseSite({ retourFocus, maxParticules = MAX_PARTICULES }
   function quitter() {
     arret.abort();
     cancelAnimationFrame(boucle);
-    for (const { noeud } of elements.values()) noeud.style.visibility = '';
+    toutRendre();
     toile.remove();
     barre.remove();
+    couche?.remove();
     retourFocus?.focus();
   }
 
@@ -340,14 +397,33 @@ export function activerCasseSite({ retourFocus, maxParticules = MAX_PARTICULES }
     annonce.textContent = 'Tout le musée se reconstruit…';
   }, { signal });
   boutons.quitter.addEventListener('click', quitter, { signal });
-  addEventListener('keydown', (ev) => { if (ev.key === 'Escape') quitter(); }, { signal });
+  // Échap quitte le jeu sans fermer la fenêtre modale qui est dessous.
+  addEventListener('keydown', (ev) => { if (ev.key === 'Escape') { ev.preventDefault(); quitter(); } }, { signal });
+  scene?.addEventListener('cancel', (ev) => ev.preventDefault(), { signal });
+  // La molette au-dessus du jeu fait défiler la fenêtre modale (sinon elle ferait défiler la page dessous).
+  if (scene) toile.addEventListener('wheel', (ev) => { ev.preventDefault(); scene.scrollBy(ev.deltaX, ev.deltaY); }, { signal, passive: false });
   // La grille dépend de la largeur de l'écran. (Sur mobile, défiler change la hauteur : on l'ignore.)
   addEventListener('resize', () => { if (Math.ceil(innerWidth / CELLULE) !== largeur) quitter(); }, { signal });
   document.addEventListener('visibilitychange', surVisibilite, { signal });
 
-  document.body.append(toile, barre);
+  if (couche) {
+    scene.append(couche);
+    couche.showPopover?.();
+  } else document.body.append(toile, barre);
   choisirOutil('marteau');
   boutons.marteau.focus();
   boucle = requestAnimationFrame(image);
   return quitter;
+}
+
+/** La fenêtre modale ouverte la plus haute (casino, salle…), sinon null : le jeu casse alors la page. */
+function fenetreOuverte() {
+  const modale = (d) => {
+    try {
+      return d.matches(':modal');
+    } catch {
+      return true; // navigateur sans :modal : une fenêtre ouverte compte comme modale
+    }
+  };
+  return [...document.querySelectorAll('dialog[open]')].filter(modale).at(-1) ?? null;
 }

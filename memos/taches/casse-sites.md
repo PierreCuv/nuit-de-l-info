@@ -31,7 +31,8 @@ Bouton « 🔨 Casser le musée » → mode démolition par-dessus la page :
 ## Fichiers touchés
 - `src/lib/casse-site.js` + `.test.js` — monde (grille 2 px), désintégration, vol, sable, restauration (14 tests)
 - `src/components/casse-site.js` + `.test.js` — canvas HD, barre d'outils, pointeur, masques (7 tests)
-- `src/components/casse-site-photo.js` — « photo » d'un élément DOM dans un canvas (mots placés via Range)
+- `src/components/casse-site-photo.js` + `.test.js` — « photo » d'un élément DOM (mots via Range, dégradés, pseudo-éléments)
+- `src/components/casse-site-lanceur.js` + `.test.js` — bouton de la nav + « 🔨 Casser » dans chaque fenêtre modale
 - `src/styles/casse-site.css`, `index.html` (bouton dans la nav), `src/main.js` (chargement au clic)
 
 ## Journal
@@ -95,6 +96,17 @@ Bouton « 🔨 Casser le musée » → mode démolition par-dessus la page :
     de particules ; l'opacité est ignorée → les cartes pas encore apparues (fondu) se cassent aussi.
   - Tout casser sur la frise : 124 000 particules, 0,28 s ; Quitter remet tout. 228 tests (tout le site),
     couverture 98,4 %, build 16,9 Ko (7 Ko gzip).
+- 00:10 — « casser aussi dans le casino, et tout casser ne casse pas tout » (the_brucelee) :
+  - **casino / toute fenêtre modale** : chaque `<dialog>` reçoit un petit bouton « 🔨 Casser »
+    (`casse-site-lanceur.js`, MutationObserver). Le jeu se met *dans* la fenêtre, en popover (couche du dessus,
+    pas inerte), casse la fenêtre et défile avec elle (molette relayée). Échap quitte le jeu sans fermer le casino.
+  - **tout casser = tout** : ce qui flotte (nav collée, progression, chatbot) se casse aussi ; puis le décor peint :
+    pseudo-éléments `::before/::after` positionnés (trait de la frise, cachés via `data-casse-cache`), puis les
+    conteneurs qui ont leur propre fond (dont la fenêtre du casino). Le marteau casse aussi le trait de la frise.
+  - photo : dégradés linéaires approchés (`createLinearGradient`) ; un fond presque couleur de page n'est pas
+    dessiné (sinon les cartes à fond 85 % sombre = 400 000 particules invisibles, budget saturé).
+  - Mesuré : frise entière 133 000 particules en 0,22 s (seuls restent le ciel étoilé et la lune du décor, fond
+    de page) ; casino entier 188 000. 225 tests, couverture 98,6 %, build 20,2 Ko (8,3 Ko gzip).
 
 ## Essayé / échoué
 - v1 en briques (8×4 cellules) : jugé moins joli que des particules directes → remplacé en v2.
@@ -119,4 +131,4 @@ Bouton « 🔨 Casser le musée » → mode démolition par-dessus la page :
 - Changer la largeur de la fenêtre = quitter (la hauteur peut changer : barre d'adresse mobile).
 - « Tout casser » sur un écran rempli de blocs opaques : les particules en trop (écran plein) rentrent chez elles.
 - On teste sur le vrai site (`npm run dev`, bouton « 🔨 Casser le musée » dans la nav). La démo `bac-a-sable.html` n'est plus utilisée.
-- Reste visible après Tout casser : la ligne verticale de la frise (pseudo-élément de `.axe`, trop grand pour être cassé).
+- Non cassé : le décor de fond (`.decor`, ciel en dégradés radiaux) — c'est le fond de la page.

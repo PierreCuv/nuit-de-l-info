@@ -208,18 +208,61 @@ describe('casse-site : mode démolition', () => {
     quitter();
   });
 
-  it("ce qui flotte à l'écran (fixe ou collé : progression, chatbot…) ne se casse jamais", () => {
+  it('« Tout casser » casse vraiment tout : ce qui flotte (fixe, collé) et les grands conteneurs peints', () => {
     vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({ left: 16, top: 16, right: 80, bottom: 32, width: 64, height: 16 });
     vi.spyOn(document, 'createRange').mockReturnValue({ setStart() {}, setEnd() {}, getBoundingClientRect: () => ({ left: 16, top: 16, width: 30, height: 16 }) });
-    document.body.insertAdjacentHTML('beforeend', '<div id="fixe" style="position: fixed"><p>Bulle</p></div><nav id="colle" style="position: sticky">Visite</nav>');
+    document.body.insertAdjacentHTML('beforeend', '<div id="fixe" style="position: fixed"><p>Bulle</p></div><nav id="colle" style="position: sticky">Visite</nav>'
+      + '<section id="peinte" style="background: rgb(200, 2, 3)"></section>');
     bouton_('Tout casser').click();
+    for (const id of ['fixe', 'colle', 'peinte']) expect(document.getElementById(id).style.visibility).toBe('hidden');
     expect(document.querySelector('main').style.visibility).toBe('hidden');
+    quitter();
     expect(document.getElementById('fixe').style.visibility).toBe('');
-    expect(document.getElementById('colle').style.visibility).toBe('');
-    // Le marteau non plus, même sur un enfant de l'élément fixe.
-    document.elementFromPoint = () => document.querySelector('#fixe p');
-    document.querySelector('.casse-site-toile').dispatchEvent(new MouseEvent('pointerdown', { clientX: 300, clientY: 300, bubbles: true }));
-    expect(document.querySelector('#fixe p').style.visibility).toBe('');
+  });
+
+  it('dans une fenêtre modale (casino), le jeu se met dedans et casse la fenêtre, pas la page', () => {
+    quitter();
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({ left: 16, top: 16, right: 80, bottom: 32, width: 64, height: 16 });
+    vi.spyOn(document, 'createRange').mockReturnValue({ setStart() {}, setEnd() {}, getBoundingClientRect: () => ({ left: 16, top: 16, width: 30, height: 16 }) });
+    document.body.insertAdjacentHTML('beforeend', '<dialog open id="casino"><p id="mise">Mise</p></dialog>');
+    const casino = document.getElementById('casino');
+    casino.scrollBy = vi.fn();
+    casino.matches = (sel) => sel === ':modal'; // happy-dom ne connaît pas showModal()
+    quitter = activerCasseSite({ retourFocus: bouton });
+    expect(casino.querySelector('.casse-site-couche .casse-site-toile')).not.toBeNull();
+    bouton_('Tout casser').click();
+    expect(document.getElementById('mise').style.visibility).toBe('hidden');
+    expect(document.querySelector('main').style.visibility).toBe(''); // la page sous la fenêtre ne bouge pas
+    // Échap quitte le jeu sans fermer la fenêtre ; la molette fait défiler la fenêtre.
+    const annule = new Event('cancel', { cancelable: true });
+    casino.dispatchEvent(annule);
+    expect(annule.defaultPrevented).toBe(true);
+    casino.querySelector('.casse-site-toile').dispatchEvent(new WheelEvent('wheel', { deltaY: 40, cancelable: true }));
+    expect(casino.scrollBy).toHaveBeenCalledWith(0, 40);
+    dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(casino.querySelector('.casse-site-couche')).toBeNull();
+    expect(document.getElementById('mise').style.visibility).toBe('');
+  });
+
+  it('le marteau casse le trait de la frise (pseudo-élément d’un bloc trop grand), caché jusqu’à sa réparation', () => {
+    const vrai = getComputedStyle;
+    vi.spyOn(window, 'getComputedStyle').mockImplementation((n, p) => (n.id === 'frise' && p === '::before'
+      ? { content: '""', display: 'block', visibility: vrai(n).visibility, position: 'absolute', left: '100px', top: '0px', width: '4px',
+        height: '400px', backgroundColor: 'rgb(255, 212, 92)', backgroundImage: 'none', transform: 'none' }
+      : n.id === 'frise' ? { ...vrai(n), visibility: vrai(n).visibility, position: 'relative', borderLeftWidth: '0px', borderTopWidth: '0px' } : vrai(n)));
+    document.body.insertAdjacentHTML('beforeend', '<ol id="frise"></ol>');
+    const frise = document.getElementById('frise');
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({ left: 0, top: 0, right: 2000, bottom: 2000, width: 2000, height: 2000 });
+    document.elementFromPoint = () => frise;
+    const toile = document.querySelector('.casse-site-toile');
+    toile.dispatchEvent(new MouseEvent('pointerdown', { clientX: 300, clientY: 300, bubbles: true })); // à côté du trait : rien
+    expect(frise.dataset.casseCache).toBeUndefined();
+    toile.dispatchEvent(new MouseEvent('pointerdown', { clientX: 101, clientY: 50, bubbles: true }));
+    expect(frise.dataset.casseCache).toBe('before');
+    expect(frise.style.visibility).toBe(''); // la frise elle-même reste
+    bouton_('Tout réparer').click();
+    for (let t = 0; t < 400; t++) rappel(t * 17);
+    expect(frise.dataset.casseCache).toBeUndefined();
     quitter();
   });
 

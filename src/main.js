@@ -2,6 +2,7 @@ import { cartesFrise, progression } from './lib/frise.js';
 import { creerCarte } from './components/carte.js';
 import { installerCasino } from './components/casino/casino.js';
 import { monterChatbot } from './components/chatbot.js';
+import { installerCasseSite } from './components/casse-site-lanceur.js';
 import { installerVisite } from './components/visite.js';
 
 /**
@@ -55,9 +56,5 @@ if (document.getElementById('contenu')) monterChatbot(document.body);
 const avatarPied = document.getElementById('avatar-pied');
 if (avatarPied) installerCasino({ pied: avatarPied, frise: liste });
 
-// Défi Capgemini : le mode démolition n'est téléchargé qu'au premier clic (budget Red Bull).
-const boutonCasse = document.getElementById('casse-site');
-boutonCasse?.addEventListener('click', async () => {
-  const { activerCasseSite } = await import('./components/casse-site.js');
-  activerCasseSite({ retourFocus: boutonCasse });
-});
+// Défi Capgemini : bouton de la nav + un bouton dans chaque fenêtre (le jeu est chargé au clic).
+installerCasseSite(document.getElementById('casse-site'));
