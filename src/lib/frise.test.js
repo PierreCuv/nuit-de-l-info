@@ -20,7 +20,14 @@ describe('cartesFrise', () => {
     expect(carte.titre).toBe('Plus un seul toit sans soleil');
     expect(carte.texte).toMatch(/^Un peintre en bâtiment/);
     expect(carte.image).toBe(imageParDefaut(2030));
-    expect(carte.alt).toContain('2030');
+    expect(carte.alt).toBe(''); // image par défaut décorative
+    expect(carte).not.toHaveProperty('falc');
+  });
+
+  it('transmet la version FALC quand la fiche en a une (au moins 3 fiches)', () => {
+    const avecFalc = cartesFrise().filter((c) => c.falc);
+    expect(avecFalc.length).toBeGreaterThanOrEqual(3);
+    expect(cartesFrise(2031, 2031)[0].falc).toMatch(/^En 2031/);
   });
 
   it('renvoie une liste vide si debut > fin', () => {

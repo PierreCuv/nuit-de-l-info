@@ -30,3 +30,9 @@
 .visite button:disabled { opacity: .45; cursor: not-allowed; }
 .visite button:focus-visible { outline: 3px solid var(--texte); outline-offset: 3px; }
 .visite__statut { margin: 0; min-width: 10rem; text-align: center; }
+
+/* Petit écran ou zoom 200 % : la barre ne colle plus en haut, pour ne pas masquer la carte qui a le focus.
+   Les flèches du clavier restent disponibles sur les cartes. */
+@media (max-width: 500px), (max-height: 500px) {
+  .visite { position: static; }
+}

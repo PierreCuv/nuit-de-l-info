@@ -22,6 +22,14 @@ describe('creerCarte', () => {
     expect(creerCarte({ ...base, fiction: true }).querySelector('.carte__fiction').textContent).toBe('Fiction');
   });
 
+  it('ajoute la version FALC dépliable seulement si fournie', () => {
+    expect(creerCarte(base).querySelector('.carte__falc')).toBeNull();
+    const details = creerCarte({ ...base, falc: 'Texte <b>facile</b>.' }).querySelector('details.carte__falc');
+    expect(details.querySelector('summary').textContent).toBe('Facile à lire');
+    expect(details.querySelector('p').textContent).toBe('Texte <b>facile</b>.');
+    expect(details.querySelector('b')).toBeNull();
+  });
+
   it('n’interprète pas le HTML du texte', () => {
     const li = creerCarte({ ...base, texte: '<b>x</b>' });
     expect(li.querySelector('b')).toBeNull();

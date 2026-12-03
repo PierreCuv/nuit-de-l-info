@@ -21,8 +21,8 @@ export function ouvrirBlackjack(ctx) {
       let affichees = { joueur: 0, croupier: 0, cachee: false };
       const enCours = () => partie && !partie.fini;
 
-      const mainCroupier = el('div', { class: 'bj__main', 'aria-label': 'Main du croupier' });
-      const mainJoueur = el('div', { class: 'bj__main', 'aria-label': 'Ta main' });
+      const mainCroupier = el('div', { class: 'bj__main', role: 'group', 'aria-label': 'Main du croupier' });
+      const mainJoueur = el('div', { class: 'bj__main', role: 'group', 'aria-label': 'Ta main' });
       const totalCroupier = el('span', { class: 'bj__total' });
       const totalJoueur = el('span', { class: 'bj__total' });
       const cercle = el('div', { class: 'bj__cercle', 'aria-live': 'polite' });

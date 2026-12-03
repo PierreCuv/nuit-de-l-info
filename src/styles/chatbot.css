@@ -147,13 +147,13 @@
   word-wrap: break-word;
 }
 
-.detective__bulle--assistant {
+.detective__bulle--gardien {
   align-self: flex-start;
   background: rgb(10 29 82 / .9);
   border: 1px solid var(--bordure);
 }
 
-.detective__bulle--user {
+.detective__bulle--visiteur {
   align-self: flex-end;
   background: rgb(255 212 0 / .14);
   border: 1px solid rgb(255 212 0 / .55);
@@ -168,7 +168,7 @@
   color: var(--jaune);
 }
 
-.detective__bulle--user .detective__auteur {
+.detective__bulle--visiteur .detective__auteur {
   color: var(--texte-doux);
 }
 
@@ -301,7 +301,7 @@
   min-height: 2.8rem;
   max-height: 7.5rem;
   padding: .6rem .8rem;
-  border: 1.5px solid var(--bordure);
+  border: 1.5px solid var(--texte-doux); /* bord du champ : 10:1 (WCAG 1.4.11) */
   border-radius: 10px;
   background: rgb(10 29 82 / .7);
   color: var(--texte);
@@ -373,4 +373,10 @@
   .detective-lanceur:hover {
     transform: none;
   }
+}
+
+/* Petit écran ou zoom 200 % : le bouton flottant se réduit à son icône pour ne pas masquer le contenu. */
+@media (max-width: 500px), (max-height: 500px) {
+  .detective-lanceur { bottom: 1rem; padding: .7rem; }
+  .detective-lanceur span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }

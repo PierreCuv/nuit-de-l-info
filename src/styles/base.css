@@ -12,7 +12,7 @@
 }
 
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
+html { scroll-behavior: smooth; scroll-padding-block: 6rem 9rem; } /* le focus clavier ne finit pas sous la barre du bas */
 
 body {
   margin: 0;
@@ -60,6 +60,7 @@ a { color: inherit; }
 :focus-visible { outline: 3px solid var(--jaune); outline-offset: 4px; border-radius: 6px; }
 
 .evitement { position: absolute; left: -999px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .evitement:focus { left: 1rem; top: 1rem; background: var(--jaune); color: var(--nuit); padding: .5rem 1rem; z-index: 10; }
 
 /* En-tête */
@@ -215,7 +216,11 @@ a { color: inherit; }
   overflow: hidden;
   transition: max-height .4s ease, opacity .3s ease;
 }
-.carte:hover .carte__texte, .carte:focus .carte__texte { max-height: 10rem; opacity: 1; }
+.carte:hover .carte__texte, .carte:focus .carte__texte { max-height: 40rem; opacity: 1; } /* 40rem : rien n'est coupé à 320 px ni à 200 % */
+
+.carte__falc { margin-top: .6rem; }
+.carte__falc summary { cursor: pointer; color: var(--jaune); font-weight: 700; }
+.carte__falc p { margin-top: .4rem !important; white-space: pre-line; font-size: 1.1rem; line-height: 1.6; }
 
 .carte__fiction {
   display: inline-block;
@@ -296,4 +301,21 @@ a { color: inherit; }
   html { scroll-behavior: auto; }
   .etape .carte, .etape:nth-child(n) .carte, .carte__texte { transition: none; transform: none; }
   .etape .carte { opacity: 1; }
+}
+
+/* Petit écran ou zoom 200 % : la barre de progression (décorative) laisse la place au contenu. */
+@media (max-width: 500px), (max-height: 500px) {
+  .progression { display: none; }
+  body, .pied { padding-bottom: 1rem; }
+}
+
+/* Mode contraste élevé de Windows : l'ombre portée disparaît, on garde un contour de focus. */
+@media (forced-colors: active) {
+  .carte:focus { outline: 3px solid Highlight; }
+}
+
+/* Le visiteur demande plus de contraste : textes secondaires et bordures pleins. */
+@media (prefers-contrast: more) {
+  :root { --texte-doux: var(--texte); --bordure: var(--texte-doux); }
+  .carte { background: var(--nuit); backdrop-filter: none; }
 }

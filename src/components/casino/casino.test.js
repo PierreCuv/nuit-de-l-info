@@ -277,13 +277,28 @@ describe('table du croupier', () => {
 });
 
 describe('roulette', () => {
+  it('nomme chaque case par son texte visible, sans info portée par la couleur seule', () => {
+    ouvrirRoulette(ctx);
+    const d = derniere();
+    // nom accessible = texte du bouton hors partie aria-hidden (pas d'aria-label qui masquerait le texte visible)
+    const nom = (cle) => {
+      const b = d.querySelector(`[data-cle="${cle}"]`);
+      expect(b.hasAttribute('aria-label')).toBe(false);
+      return b.querySelector('.tapis__texte').textContent + b.querySelector('.tapis__nom').textContent;
+    };
+    expect(d.querySelector('[data-cle="rouge"] .tapis__texte').textContent).toBe('Rouge');
+    expect(nom('n17')).toBe('17 noir, paie 36 fois');
+    expect(nom('rouge')).toBe('Rouge, paie 2 fois');
+    expect(nom('colonne1')).toBe('2 pour 1, 1re colonne, paie 3 fois');
+  });
+
   it('pose des jetons, lance, paie un plein avec bonus doré', async () => {
     ouvrirRoulette(ctx);
     const d = derniere();
     cliquer(d, 'Lancer');
     expect(annonce()).toContain('Pose d’abord');
     d.querySelector('[data-cle="n0"]').click();
-    expect(d.querySelector('[data-cle="n0"]').getAttribute('aria-label')).toContain('10 jetons posés');
+    expect(d.querySelector('[data-cle="n0"] .tapis__nom').textContent).toContain('10 jetons posés');
     expect(d.querySelector('.roulette__total').textContent).toContain('10');
     cliquer(d, 'Conseil');
     await tick();
@@ -467,6 +482,7 @@ describe('classeur', () => {
     expect(d.querySelectorAll('.pochette')).toHaveLength(3);
     cliquer(d, 'Échanger');
     expect(annonce()).toContain('Échange réussi');
+    expect(d.querySelectorAll('.pochette--nouvelle')).toHaveLength(1);
     expect(magasin.etat.cartes[2026]).toBe(1);
     cliquer(d, 'Échanger');
     expect(annonce()).toContain('Il te faut');
@@ -478,7 +494,10 @@ describe('classeur', () => {
   it('une carte obtenue mène à son année', () => {
     const allerVers = vi.fn();
     ouvrirClasseur(ctx, { allerVers });
-    derniere().querySelector('.pochette__bouton').click();
+    const b = derniere().querySelector('.pochette__bouton');
+    expect(b.hasAttribute('aria-label')).toBe(false);
+    expect(b.textContent).toContain('voir cette année dans la frise');
+    b.click();
     expect(allerVers).toHaveBeenCalledWith(2026);
   });
 });

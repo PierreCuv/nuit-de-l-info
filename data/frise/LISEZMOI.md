@@ -6,7 +6,9 @@ Le casino utilise aussi le titre de chaque année (cartes souvenirs).
 
 ## Ce que la frise affiche
 Pour chaque année : `titre`, `histoire` (texte de la carte), la mention « Fiction » après 2026,
-et `alt` s'il est fourni. `qui`, `pourquoi`, `categorie` et `source` sont validés mais pas encore affichés.
+et `alt` s'il est fourni (sinon l'image, décorative, a un `alt` vide).
+`falc` (facultatif) : version « facile à lire et à comprendre » (phrases courtes, un retour à la ligne
+par idée, mots simples, « C'est une histoire inventée. » pour la fiction), dépliable sous la carte. `qui`, `pourquoi`, `categorie` et `source` sont validés mais pas encore affichés.
 
 ## Modifier une année (cas courant)
 Toutes les années ont déjà leur fiche : on **édite le fichier de l'année** (`data/frise/2037-....json`),
@@ -19,7 +21,7 @@ La commande génère le nom (`2037-le-velo-qui-vole.json`), valide la fiche et r
 si l'année a déjà une fiche, ou si une option est inconnue.
 
 ## Règles (vérifiées par `npm test`)
-- Champs obligatoires : `titre`, `annee`, `categorie`, `qui`, `histoire`, `pourquoi`. Optionnels : `source`, `alt`.
+- Champs obligatoires : `titre`, `annee`, `categorie`, `qui`, `histoire`, `pourquoi`. Optionnels : `source`, `alt`, `falc`.
 - `annee` : entier entre 2026 et 2046, exactement une fiche par année.
 - `categorie` : `sante`, `espace`, `energie`, `numerique`, `climat`, `societe`, `insolite`.
 - Après 2026 : **fiction** (déduit de l'année, affiché comme tel). 2026 (réel) : `source` obligatoire.

@@ -33,10 +33,12 @@ export function ouvrirClasseur(ctx, { allerVers = () => {} } = {}) {
               el('span', { class: 'pochette__inconnue', 'aria-hidden': 'true', text: '?' }),
               el('span', { class: 'pochette__statut', text: 'Pas encore obtenue' }));
           }
-          return el('li', { class: 'pochette' },
-            el('button', { type: 'button', class: 'pochette__bouton', 'aria-label': `${a} : voir cette année dans la frise${n > 1 ? `, ${n} exemplaires` : ''}`, onclick: () => { fermer(); allerVers(a); } },
+          // Nom du bouton = la carte elle-même + consigne masquée (pas d'aria-label qui cacherait le texte visible).
+          return el('li', { class: 'pochette', 'data-annee': a },
+            el('button', { type: 'button', class: 'pochette__bouton', onclick: () => { fermer(); allerVers(a); } },
               carteSouvenir(a),
-              n > 1 ? el('span', { class: 'pochette__nombre', text: `x${n}` }) : null));
+              n > 1 ? el('span', { class: 'pochette__nombre', text: `x${n}` }) : null,
+              el('span', { class: 'sr-only', text: `, voir cette année dans la frise${n > 1 ? `, ${n} exemplaires` : ''}` })));
         }));
         numero.textContent = `Page ${page + 1} / ${pages}`;
         stats.textContent = `${nbObtenues(e)}/${ANNEES.length} cartes · ${nbDoublons(e)} doublon${nbDoublons(e) > 1 ? 's' : ''}`;
@@ -47,7 +49,7 @@ export function ouvrirClasseur(ctx, { allerVers = () => {} } = {}) {
             magasin.maj(r.etat);
             page = Math.floor(ANNEES.indexOf(r.annee) / PAR_PAGE);
             afficher();
-            grille.querySelector(`[aria-label^="${r.annee}"]`)?.closest('.pochette')?.classList.add('pochette--nouvelle');
+            grille.querySelector(`[data-annee="${r.annee}"]`)?.classList.add('pochette--nouvelle');
             annoncer(`Échange réussi : la carte ${r.annee} rejoint ton classeur !`);
           }, '🔄'),
           magasin.etat.visiteLibre
