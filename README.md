@@ -38,7 +38,7 @@ Tout se passe sur une seule page.
 | **Le casino du croupier** (défi CGI) : roulette, blackjack, machine à sous, boutique de boosters, classeur de 21 cartes. | Cliquer **5 fois le guide** en bas de page (pied de page). |
 | **Le Gardien détective** (défi Deliwrapp) : chatbot IA qui vous soupçonne d'être une IA. | Bouton **« Contrôle IA · Détective »** en bas à droite de l'écran. |
 | **Pete, la mascotte** (défi CESI) : guide qui réagit à la visite (accueil, sieste, erreur, réussite). | En bas à gauche de l'écran ; réductible, muet, réglable. |
-| **Casse-briques « Casse-site »** (défi Capgemini) | **À compléter** : pas encore sur `main` (PR #32 en brouillon). |
+| **Casse-site** (défi Capgemini) : casse-briques détourné où la brique, c'est le musée. Au marteau, chaque élément se désintègre en particules qui retombent en sable ; une baguette les remet en place. | Bouton **« Casser le musée »** dans la nav en haut, ou **« Casser »** en haut à gauche de chaque fenêtre (casino…). |
 
 Le contenu daté **après 2026 est de la fiction assumée** : chaque carte concernée porte le badge « Fiction »,
 et le pied de page le rappelle. 2026 (la Nuit de l'Info) est réel et sourcé.
@@ -96,7 +96,9 @@ index.html                 la page unique (en-tête, frise, pied de page)
 src/main.js                assemble frise, visite guidée, casino, chatbot
 src/lib/                   logique pure testée : frise, fiches, chronologie, detective, casino/ (jeux, collection, probabilités…)
 src/components/            carte, visite, souvenirs, chatbot, mascotte, avatar, casino/ (table, jeux, boutique, classeur, verrous, bonus, sons, ia)
-src/styles/                base.css, visite.css, souvenirs.css, casino.css, chatbot.css, mascotte.css
+src/styles/                base.css, visite.css, souvenirs.css, casino.css, chatbot.css, mascotte.css, casse-site.css
+src/lib/casse-site.js      Casse-site : physique des particules (grille 2 px, vol, sable, poids), pure et testée
+src/components/casse-site*.js  Casse-site : affichage canvas + outils, « photo » des éléments, boutons de lancement
 data/frise/*.json          les 21 fiches (une par année) + LISEZMOI.md (règles d'écriture)
 api/_llm.js                appel LLM commun (fetch, sans SDK) ; le « _ » : pas une route
 api/chat.js                fonction serveur du chatbot ; api/prompts/detective.md = persona du Gardien
@@ -166,12 +168,40 @@ Le **classeur** montre la collection et emmène directement à l'année choisie 
 | Démo en ligne | **à compléter** (URL du site, issue #8) |
 
 ### Capgemini · Casse-site
-**À compléter.** Le casse-briques n'est pas encore sur `main` : il est en cours dans la PR #32
-(`defi-capgemini/casse-sites`, issue #28). Cette section doit dire, une fois mergé :
-- **Où :** le chemin exact pour lancer le jeu depuis le musée.
-- **Originalité / mécaniques / réalisation / plaisir :** ce que représentent les briques, les mécaniques, les contrôles
-  (clavier, pause, `aria-live` du score, mouvement réduit).
-- **Présentation orale de 5 min :** à préparer (issue #29).
+**Où :** bouton **« Casser le musée »** dans la nav en haut de la page. Dans une fenêtre (le casino par exemple),
+bouton **« Casser »** en haut à gauche de la fenêtre. Jamais obligatoire : **Échap** ou **✖ Quitter** remet tout en place.
+
+**Le principe :** un casse-briques où **la brique, c'est le site lui-même**. On ne casse pas des briques dessinées : on
+casse les vrais titres, cartes, boutons et images du musée. Chaque élément touché se **désintègre en particules de 2 px**,
+avec ses vraies couleurs, en une onde qui part du point d'impact ; les particules sont projetées, retombent et
+s'entassent en **sable** au bas de l'écran, en pente naturelle.
+
+| Outil | Ce qu'il fait |
+|---|---|
+| 🔨 **Marteau** | Clic sur un élément : il part en poussière. Clic sur le sable : souffle les particules. |
+| ✨ **Restaurer** | Clic ou glisser comme un pinceau : les particules touchées retournent à leur place ; l'élément réapparaît quand il est complet. |
+| 🎲 **Casser au hasard** | Un élément visible au hasard. |
+| 💥 **Tout casser** | Toute la page (même hors écran, même ce qui flotte : nav, chatbot, barre de progression, trait de la frise), en une seule onde depuis le centre de l'écran. |
+| 🧱 **Tout réparer** | Toutes les particules rentrent chez elles. |
+
+**Mécaniques :**
+- **Défilement libre** pendant le jeu : les particules restent attachées à la page, le sol suit le bas de l'écran.
+- **Poids** : trop de débris et la page **s'enfonce sous leur poids** (descente qui accélère) ; « Tout casser » fait
+  tomber tout en bas. Elle ne remonte jamais seule : on garde la main sur le défilement.
+- **Dans le casino** : le jeu se met dans la fenêtre, casse ses jeux et la fenêtre elle-même, et défile avec elle.
+
+| Critère de la fiche | Comment on y répond |
+|---|---|
+| Originalité | Le site devient le niveau : chaque œuvre du musée est une brique. On détruit le musée… puis on le restaure, comme les souvenirs du futur. |
+| Mécaniques | Désintégration en onde, chute avec gravité, sable qui dévale les pentes, souffle, restauration au pinceau, poids qui fait couler la page. |
+| Réalisation | Physique en tableaux typés (`src/lib/casse-site.js`, testée) ; un seul `<canvas>` à la résolution de l'écran ; chaque élément est « photographié » sans bibliothèque (fonds, dégradés, bordures, images, chaque mot à sa place). « Tout casser » sur la frise : **133 000 particules en 0,2 s**, le casino entier : 188 000. Le jeu est rendu à 60 pas/s, médiane 0,3 ms de travail par image. |
+| Accessibilité | Tout au clavier (barre d'outils, Échap), annonces `aria-live` (« Le titre part en poussière : 4 200 particules ! »), descente sans animation avec `prefers-reduced-motion`, focus rendu au bouton en sortant. |
+| Plaisir | Effet immédiat, rien à perdre : tout se répare d'un clic. |
+
+**Léger (Red Bull) :** zéro dépendance, chargé seulement au premier clic (`import()`, 20 Ko, 8 Ko gzip) ; boucle
+arrêtée quand l'onglet est caché ; budget de **600 000 particules** (~115 Mo) au-delà duquel le bas de page tient bon.
+
+**Présentation orale de 5 min :** à préparer (issue #29).
 
 ### Red Bull · Prends tes ailes !
 **Objectif :** moins de 300 Mo de mémoire pendant la visite.
@@ -187,7 +217,8 @@ Memory) après une visite complète du musée, sur le build de production (`npm 
 - **IA côté serveur** (`api/chat.js`, `api/casino.js`) : aucun modèle exécuté dans le navigateur.
 - **Chargement à la demande** : la table du casino (jeux, boutique, classeur) n'est importée qu'au premier duel
   (`import('./table.js')` dans `src/components/casino/casino.js`) ; la fenêtre du chatbot n'est construite qu'à la
-  première ouverture (`src/components/chatbot.js`).
+  première ouverture (`src/components/chatbot.js`) ; le Casse-site n'est importé qu'au premier clic sur « Casser »
+  (`src/components/casse-site-lanceur.js`) et plafonne ses particules (600 000, ~115 Mo).
 - **Images sans fichier** : illustrations des cartes de la frise en SVG généré (`data:` URL, `src/lib/frise.js`),
   jeux du casino dessinés en SVG/CSS ; images en `loading="lazy"` avec dimensions fixées (`src/components/carte.js`).
   Seules images bitmap : les 5 avatars PNG (~140 Ko chacun, `public/avatars/`).
