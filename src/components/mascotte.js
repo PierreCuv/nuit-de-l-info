@@ -54,18 +54,32 @@ function creerEl(tag, attrs = {}, ...enfants) {
 const mouvementReduit = () =>
   globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
-/** Extrait les infos d'une carte `.carte` de la frise pour contextualiser Pete. */
+/** Extrait les infos d'une carte `.carte` de la frise sans divulguer le contenu si elle est verrouillée. */
 function lireInfosCarte(carte) {
   if (!carte) return {};
-  const annee = Number(carte.querySelector('.carte__annee')?.textContent ?? '');
+  const anneeAttr = carte.querySelector('h2[id^="carte-"]')?.id.slice(6);
+  const anneeTxt = carte.querySelector('.carte__annee')?.textContent ?? anneeAttr ?? '';
+  const annee = Number(anneeTxt);
+  const verrouillee = Boolean(
+    carte.closest?.('.etape--verrouillee')
+    || carte.querySelector('.verrou')
+    || carte.querySelector('.carte__contenu')?.getAttribute('aria-hidden') === 'true',
+  );
+  if (verrouillee) {
+    return {
+      annee: Number.isFinite(annee) && annee > 0 ? annee : undefined,
+      verrouillee: true,
+    };
+  }
   const titre = carte.querySelector('h2')?.textContent?.trim() ?? '';
   const texte = carte.querySelector('.carte__texte')?.textContent?.trim() ?? '';
   const fiction = Boolean(carte.querySelector('.carte__fiction'));
   return {
-    annee: Number.isFinite(annee) ? annee : undefined,
+    annee: Number.isFinite(annee) && annee > 0 ? annee : undefined,
     titre,
     texte,
     fiction,
+    verrouillee: false,
   };
 }
 
@@ -383,8 +397,24 @@ export function monterMascotte(
     allerHautPage();
   }
 
+  function allerCasino() {
+    const cible = document.querySelector('.chibi, #avatar-pied, .casino-bandeau button, .casino-bandeau');
+    if (cible) {
+      cible.scrollIntoView?.({ block: 'center', behavior: mouvementReduit() ? 'auto' : 'smooth' });
+      if (typeof cible.focus === 'function') {
+        if (!cible.hasAttribute('tabindex') && cible.tagName !== 'BUTTON') cible.tabIndex = -1;
+        cible.focus({ preventScroll: true });
+      }
+      return;
+    }
+    allerHautPage();
+  }
+
   function resumerEpoque() {
-    const cible = carteCourante ?? frise?.querySelector('.carte');
+    const cible =
+      carteCourante
+      ?? frise?.querySelector('.etape:not(.etape--verrouillee) .carte')
+      ?? frise?.querySelector('.carte');
     if (!cible) {
       afficherDialogueDirect(
         'Résumé du musée',
@@ -392,9 +422,21 @@ export function monterMascotte(
         { type: 'astuce', label: 'Une autre astuce' },
         null,
       );
+      zoneLive.scrollTop = 0;
       return;
     }
     const infos = lireInfosCarte(cible);
+    if (infos.verrouillee) {
+      const anneeTxt = infos.annee ? ` ${infos.annee}` : '';
+      afficherDialogueDirect(
+        `Souvenir${anneeTxt} verrouillé`,
+        `Motus et bouche cousue ! La carte${anneeTxt} est encore effacée. Réveillez le croupier en bas de page pour la gagner au casino, ou activez la « Visite libre » au-dessus de la frise.`,
+        { type: 'aller_casino', label: 'Aller au casino' },
+        { type: 'etape_suivante', label: 'Aller à l’étape suivante' },
+      );
+      zoneLive.scrollTop = 0;
+      return;
+    }
     const prefixe = infos.annee ? `${infos.annee} — ` : '';
     const statut = infos.fiction ? ' (Fiction 2027–2046)' : ' (Fait réel)';
     const details = infos.texte ? ` : ${infos.texte}` : '';
@@ -415,6 +457,9 @@ export function monterMascotte(
         break;
       case 'haut_page':
         allerHautPage();
+        break;
+      case 'aller_casino':
+        allerCasino();
         break;
       case 'focus_champ':
         focusChampErreur();
@@ -608,13 +653,14 @@ export function monterMascotte(
         const carte = ev.target?.closest?.('.carte');
         if (!carte) return;
         carteCourante = carte;
+        const infos = lireInfosCarte(carte);
         const cartes = [...frise.querySelectorAll('.carte')];
-        if (cartes.length > 0 && carte === cartes[cartes.length - 1] && !finFriseSignalee) {
+        if (cartes.length > 0 && carte === cartes[cartes.length - 1] && !infos.verrouillee && !finFriseSignalee) {
           finFriseSignalee = true;
           declencher('fin_frise');
           return;
         }
-        declencher('navigation', lireInfosCarte(carte));
+        declencher('navigation', infos);
       },
       { signal },
     );
@@ -625,7 +671,7 @@ export function monterMascotte(
       if (derniere) {
         observateurFin = new IntersectionObserver(
           (entrees) => {
-            if (entrees.some((e) => e.isIntersecting) && !finFriseSignalee) {
+            if (entrees.some((e) => e.isIntersecting) && !finFriseSignalee && !lireInfosCarte(derniere).verrouillee) {
               finFriseSignalee = true;
               carteCourante = derniere;
               declencher('fin_frise');

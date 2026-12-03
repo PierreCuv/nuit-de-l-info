@@ -122,6 +122,8 @@ describe('Logique pure de Pete (src/lib/mascotte.js)', () => {
     expect(construireReaction('astuce').pose).toBe('croupier');
     expect(construireReaction('navigation', {}).titre).toBe('Nouvelle étape');
     expect(construireReaction('navigation', { titre: 'Sans annee' }).message).toContain('Sans annee');
+    expect(construireReaction('navigation', { annee: 2027, verrouillee: true }).titre).toContain('2027');
+    expect(construireReaction('navigation', { annee: 2027, verrouillee: true }).actionPrincipale.type).toBe('aller_casino');
     expect(construireReaction('navigation', { annee: 2035, titre: 'Fusion', fiction: true }).message).toContain('Futur imaginé');
 
     const clippy = construireReaction('accueil', {}, { modeClippy: true });
@@ -217,13 +219,16 @@ describe('Composant UI Pete (src/components/mascotte.js)', () => {
       pTxt.textContent =
         `Histoire détaillée de ${titre}. `
         + 'Un récit suffisamment long pour dépasser largement cent quarante caractères afin de vérifier que le texte complet reste lisible en défilement.';
-      art.append(pAnnee, h2, pTxt);
+      const contenu = document.createElement('div');
+      contenu.className = 'carte__contenu';
+      contenu.append(pAnnee, h2, pTxt);
       if (fiction) {
         const badge = document.createElement('p');
         badge.className = 'carte__fiction';
         badge.textContent = 'Fiction';
-        art.append(badge);
+        contenu.append(badge);
       }
+      art.append(contenu);
       li.append(art);
       ol.append(li);
     }
@@ -513,5 +518,49 @@ describe('Composant UI Pete (src/components/mascotte.js)', () => {
     peteSansFrise.panneau.querySelector('.mascotte__action--secondaire').click(); // reinitialiser sans form -> haut_page
 
     peteSansFrise.detruire();
+  });
+
+  it('ne divulgue jamais le contenu d’une carte verrouillée par le casino et renvoie vers le casino', () => {
+    const frise = creerFriseTest();
+    // Verrouiller la carte 2030 comme le fait verrou.js
+    const etape2030 = frise.children[1];
+    etape2030.classList.add('etape--verrouillee');
+    const carte2030 = etape2030.querySelector('.carte');
+    carte2030.querySelector('.carte__contenu').setAttribute('aria-hidden', 'true');
+    const verrou = document.createElement('p');
+    verrou.className = 'verrou';
+    verrou.textContent = 'Souvenir effacé. Gagne la carte 2030 au casino du croupier.';
+    carte2030.append(verrou);
+
+    const pied = document.createElement('footer');
+    const chibi = document.createElement('button');
+    chibi.className = 'chibi';
+    chibi.type = 'button';
+    pied.append(chibi);
+    document.body.append(pied);
+
+    let temps = 10_000;
+    const pete = monterMascotte(document.body, { frise, delaiInactivite: 5000, now: () => temps });
+    temps += 15_000;
+    carte2030.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+
+    // Pete ne spoile pas « Fusion propre » ni son histoire
+    expect(pete.getEtat().pose).toBe('croupier');
+    expect(pete.panneau.querySelector('.mascotte__titre').textContent).toBe('Souvenir 2030 effacé !');
+    expect(pete.panneau.querySelector('.mascotte__texte').textContent).not.toContain('Fusion propre');
+    expect(pete.panneau.querySelector('.mascotte__texte').textContent).not.toContain('Histoire détaillée');
+
+    // Même via le bouton d'action ou « Aller au casino »
+    pete.panneau.querySelector('.mascotte__action--primaire').click();
+    expect(document.activeElement).toBe(chibi);
+
+    // Via « Astuce » puis « Résumer cette époque » sur une carte verrouillée : toujours aucun spoiler
+    temps += 15_000;
+    pete.notifier('astuce', { force: true });
+    pete.panneau.querySelector('.mascotte__action--primaire').click();
+    expect(pete.panneau.querySelector('.mascotte__titre').textContent).toBe('Souvenir 2030 verrouillé');
+    expect(pete.panneau.querySelector('.mascotte__texte').textContent).not.toContain('Fusion propre');
+
+    pete.detruire();
   });
 });

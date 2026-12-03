@@ -131,7 +131,7 @@ export function selectionnerPose(situation, { modeClippy = false } = {}) {
 
 /** Indique si une étape de navigation mérite une réaction en mode Équilibré. */
 export function estEtapeMajeure(detail = {}) {
-  if (detail.majeure === true) return true;
+  if (detail.majeure === true || detail.verrouillee === true) return true;
   const annee = Number(detail.annee);
   if (!Number.isFinite(annee)) return false;
   return annee === 2026 || annee === 2046 || annee % 5 === 0;
@@ -235,6 +235,20 @@ export function construireReaction(situation, detail = {}, { modeClippy = false,
     }
 
     case 'navigation': {
+      if (detail.verrouillee) {
+        const anneeTxt = detail.annee ? ` ${detail.annee}` : '';
+        return {
+          situation,
+          pose: 'croupier',
+          titre: `Souvenir${anneeTxt} effacé !`,
+          message:
+            detail.message
+            || `Ce souvenir${anneeTxt} s’est effacé… Gagnez sa carte au casino du croupier en bas de page, ou activez la visite libre !`,
+          prioritaire: false,
+          actionPrincipale: { type: 'aller_casino', label: 'Aller au casino' },
+          actionSecondaire: { type: 'etape_suivante', label: 'Aller à l’étape suivante' },
+        };
+      }
       const labelAnnee = detail.annee ? `Cap sur ${detail.annee}` : 'Nouvelle étape';
       const resume = detail.titre
         ? `${detail.annee ? `${detail.annee} — ` : ''}${detail.titre}.${detail.fiction ? ' (Futur imaginé)' : ''}`
