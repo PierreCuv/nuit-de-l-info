@@ -10,14 +10,9 @@ import { ouvrirMachine } from './machine-ui.js';
 import { ouvrirBoutique } from './booster-ui.js';
 import { ouvrirClasseur } from './classeur-ui.js';
 import { REGLES, crediter } from '../../lib/casino/collection.js';
+import { MERCIS, repliqueCroupier } from '../../lib/casino/prevention.js';
 
-export const MERCIS = [
-  'Un pourboire ? Merci !',
-  'Tiens, des jetons.',
-  'Allez, je te fais crédit.',
-  'La maison régale !',
-  "Il n'y a pas de perdants, seulement des personnes qui ont arrêté trop tôt.",
-];
+export { MERCIS };
 
 /** Comptoir du croupier : SVG constant, tapis vert, bois, jetons. */
 const COMPTOIR = `<svg viewBox="0 0 400 130" xmlns="http://www.w3.org/2000/svg" focusable="false" aria-hidden="true">
@@ -69,7 +64,7 @@ export function creerTable(
       if (maintenant - dernierClic < 250) return; // pas d'autoclic
       dernierClic = maintenant;
       magasin.maj(crediter(magasin.etat, REGLES.gainClic));
-      dire(`${MERCIS[Math.floor(magasin.etat.jetons / REGLES.gainClic) % MERCIS.length]} +${REGLES.gainClic} jetons.`);
+      dire(`${repliqueCroupier(Math.floor(magasin.etat.jetons / REGLES.gainClic), ctx.apresRuine)} +${REGLES.gainClic} jetons.`);
       sons.jouer('jeton');
       croupier.classList.remove('casino__croupier--clic');
       void croupier.offsetWidth;

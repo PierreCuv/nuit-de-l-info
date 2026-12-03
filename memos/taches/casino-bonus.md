@@ -20,6 +20,7 @@ mineurs #42. Fini = tests/coverage/build verts, tout au clavier.
 | Easter egg 3 : la lune ×7 | cliquer 7 fois le logo lune « Musée de l'Humanité » (ou Entrée ×7) | « 7, 7, 7 ! » +7 jetons |
 | (existant) chibi ×5 | cliquer 5 fois le guide en pied de page | duel → table du croupier |
 | Nouvelle réplique | cliquer le croupier à sa table (rotation des 5 répliques) | « Il n'y a pas de perdants, seulement des personnes qui ont arrêté trop tôt. » |
+| Prévention à 0 jeton | perdre une partie qui met le solde à 0 (ex. tout miser sur un numéro à la roulette) | `<dialog>` « Attention : ici les jetons sont fictifs, mais dans la vraie vie… » + texte officiel, lien joueurs-info-service.fr (nouvel onglet), boutons « Recharger mes jetons (fictifs) » / « Retour au musée » ; une fois par passage à 0 ; coupe les répliques du croupier, et pas de « arrêté trop tôt » avant la mise suivante |
 Messages des easter eggs : bulle `role="status"` en bas d'écran, masquée après 5 s.
 
 ## Mineurs #42 corrigés
@@ -31,6 +32,7 @@ Messages des easter eggs : bulle `role="status"` en bas d'écran, masquée aprè
 
 ## Fichiers touchés
 - src/lib/casino/bonus.js (+test) : codes secrets, année au hasard, mélodies
+- src/lib/casino/prevention.js (+test) : texte officiel, `vientDePasserAZero`, répliques ; src/components/casino/prevention.js
 - src/components/casino/sons.js, bonus.js (+ bonus.test.js) ; casino.js, commun.js, table.js, roulette-ui.js, verrou.js
 - src/styles/casino.css (fin de fichier), index.html (1 ligne favicon), public/404.html, public/favicon.svg
 
@@ -39,7 +41,7 @@ AudioContext créé au 1er son après activation, fermé quand on recoupe ou que
 timer de la bulle remplacé à chaque message ; `retirer()` détache tous les écouteurs. Aucune dépendance.
 
 ## Résultats
-190 tests verts ; couverture 98.66 / 92.28 / 98.14 / 99.60 (main : 98.55 / 91.50 / 97.99 / 99.57) ; build OK.
+196 tests verts ; couverture 98.68 / 92.38 / 98.19 / 99.61 (main : 98.55 / 91.50 / 97.99 / 99.57) ; build OK.
 
 ## Essayé / échoué
 - Vérif navigateur via chrome-devtools MCP impossible (navigateur pris par une autre session) : vérifié par

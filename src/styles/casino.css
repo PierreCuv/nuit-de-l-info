@@ -532,3 +532,5 @@
 }
 @keyframes casino-bulle { from { opacity: 0; transform: translate(-50%, 1rem); } }
 @media (prefers-reduced-motion: reduce) { .casino-bulle { animation: none; } }
+.modal--prevention { width: min(36rem, calc(100vw - 1.5rem)); }
+.modal--prevention a { color: var(--jaune); font-weight: 700; }

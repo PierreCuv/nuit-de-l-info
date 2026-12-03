@@ -192,3 +192,52 @@ describe('répliques du croupier', () => {
     expect([...dites].sort()).toEqual([...MERCIS].sort());
   });
 });
+
+describe('prévention à 0 jeton', () => {
+  const ruiner = async () => {
+    magasin.maj({ ...magasin.etat, jetons: 10 });
+    const ctx = { magasin, rng: () => 0.01, delai: async () => {}, conseiller: async (c) => c.texte };
+    ouvrirRoulette(ctx);
+    const jeu = document.querySelector('dialog.modal');
+    jeu.querySelector('[data-cle="n36"]').click(); // 10 jetons sur le 36 ; rng 0.01 → la bille tombe sur 0
+    boutonTexte(jeu, 'Lancer la bille').click();
+    await new Promise((r) => setTimeout(r, 0));
+    return { ctx, jeu };
+  };
+
+  it('s’ouvre une fois quand une partie met le solde à 0, prend le pas sur le croupier', async () => {
+    const { ctx, jeu } = await ruiner();
+    expect(magasin.etat.jetons).toBe(0);
+    const fenetres = document.querySelectorAll('dialog.modal--prevention');
+    expect(fenetres).toHaveLength(1);
+    const d = fenetres[0];
+    expect(d.querySelector(`#${d.getAttribute('aria-labelledby')}`).textContent).toContain('ici les jetons sont fictifs');
+    expect(d.textContent).toContain('Les jeux d’argent et de hasard peuvent être dangereux');
+    const lien = d.querySelector('a');
+    expect(lien.href).toContain('https://www.joueurs-info-service.fr');
+    expect(lien.target).toBe('_blank');
+    expect(lien.rel).toBe('noopener');
+    expect(lien.textContent).toContain('nouvel onglet');
+    expect(jeu.querySelector('.mini-croupier__bulle').textContent).not.toContain('La maison gagne');
+    expect(ctx.apresRuine).toBe(true);
+    boutonTexte(d, 'Recharger').click();
+    expect(magasin.etat.jetons).toBe(etatInitial().jetons);
+    expect(d.isConnected).toBe(false);
+  });
+
+  it('« Retour au musée » ferme toutes les fenêtres du casino', async () => {
+    await ruiner();
+    boutonTexte(document.querySelector('dialog.modal--prevention'), 'Retour au musée').click();
+    expect(document.querySelectorAll('dialog[open]')).toHaveLength(0);
+  });
+
+  it('pas de prévention si la partie laisse des jetons', async () => {
+    magasin.maj({ ...magasin.etat, jetons: 20 });
+    ouvrirRoulette({ magasin, rng: () => 0.01, delai: async () => {}, conseiller: async (c) => c.texte });
+    const jeu = document.querySelector('dialog.modal');
+    jeu.querySelector('[data-cle="n36"]').click();
+    boutonTexte(jeu, 'Lancer la bille').click();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(document.querySelector('dialog.modal--prevention')).toBeNull();
+  });
+});
