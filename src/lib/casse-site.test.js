@@ -128,7 +128,7 @@ describe('casse-site : restaurer', () => {
   it('on peut rattraper une particule en plein vol', () => {
     const monde = creerMonde(30, 60, fixe);
     desintegrer(monde, 'a', { x: 10, y: 0, l: 1, h: 1 }, { x: 10, y: 0 });
-    avancerN(monde, 3);
+    avancerN(monde, 1);
     const g = monde.grains[0];
     expect(g.etat).toBe('vol');
     expect(restaurer(monde, g.x, g.y, 2)).toBe(1);
@@ -139,7 +139,7 @@ describe('casse-site : restaurer', () => {
     const monde = creerMonde(100, 30, fixe);
     desintegrer(monde, 'a', { x: 0, y: 0, l: 90, h: 2 }, { x: 0, y: 0 });
     desintegrer(monde, 'b', { x: 0, y: 10, l: 5, h: 2 }, { x: 0, y: 10 });
-    avancerN(monde, 10);
+    avancerN(monde, 1);
     expect(etats(monde)).toContain('attente');
     toutRestaurer(monde);
     expect(avancerN(monde, 150).repares.sort()).toEqual(['a', 'b']);

@@ -38,6 +38,8 @@ Bouton « 🔨 Casser le musée » → mode démolition par-dessus la page :
 - 19:45 — v2 : briques supprimées, désintégration directe en particules (demande the_brucelee).
   Rendu HD (devicePixelRatio), élément qui s'effrite depuis sa vraie image (masque), restaurer au glisser.
   Physique : 3,3 ms/pas avec 60 000 particules en 1080p (bench Node). 38 tests, couverture 96,2 %.
+- 19:55 — chute accélérée pour aller aussi vite que la remise en place (the_brucelee) : GRAVITE 1,
+  VITESSE_MAX 14, ONDE 0.05. Titre 1080p : tout au sol en 0,93 s (avant ~3 s), remise en place 0,57 s.
 
 ## Essayé / échoué
 - v1 en briques (8×4 cellules) : jugé moins joli que des particules directes → remplacé en v2.

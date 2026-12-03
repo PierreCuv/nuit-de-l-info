@@ -10,10 +10,11 @@
  *                         sable | vol → retour → place.
  */
 
-export const GRAVITE = 0.18;
-export const VITESSE_MAX = 3;
+/** Réglée pour que la chute dure à peu près autant que la remise en place (~0,7 s pour un écran). */
+export const GRAVITE = 1;
+export const VITESSE_MAX = 14;
 /** Délai (en pas) par cellule de distance à l'impact : vitesse de l'onde de désintégration. */
-export const ONDE = 0.4;
+export const ONDE = 0.05;
 
 /**
  * @param {number} largeur en cellules
@@ -52,7 +53,7 @@ export function desintegrer(monde, id, rect, impact, visible = () => true) {
       if (!visible(sx, sy)) continue;
       const grain = { id, x, y, hx: x, hy: y, sx, sy, vx: 0, vy: 0, etat: 'attente', delai: 0 };
       grain.delai = monde.temps + Math.floor(Math.hypot(x - impact.x, y - impact.y) * ONDE);
-      propulser(grain, impact, 0.4 + monde.alea() * 1.2, monde.alea);
+      propulser(grain, impact, 1 + monde.alea() * 3, monde.alea);
       monde.grains.push(grain);
       n++;
     }
@@ -66,8 +67,8 @@ function propulser(g, depuis, force, alea) {
   const dx = g.x - depuis.x;
   const dy = g.y - depuis.y;
   const d = Math.hypot(dx, dy) || 1;
-  g.vx = (dx / d) * force + (alea() - 0.5) * 0.6;
-  g.vy = (dy / d) * force - alea() * 1.2;
+  g.vx = (dx / d) * force + (alea() - 0.5) * 1.5;
+  g.vy = (dy / d) * force - alea() * 3;
 }
 
 const dans = (g, cx, cy, rayon) => (g.x - cx) ** 2 + (g.y - cy) ** 2 <= rayon ** 2;
@@ -87,7 +88,7 @@ export function frapper(monde, cx, cy, rayon) {
     } else {
       g.delai = monde.temps;
     }
-    propulser(g, { x: cx, y: cy }, 1 + monde.alea() * 1.5, monde.alea);
+    propulser(g, { x: cx, y: cy }, 2 + monde.alea() * 4, monde.alea);
     n++;
   });
   return n;
