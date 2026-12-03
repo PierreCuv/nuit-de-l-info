@@ -17,6 +17,7 @@ Le site **est** le musée : accueil (hall) → plan → salles → œuvres → b
 9. **Mécanique casino + IA** (défi CGI, fiche 06) : à intégrer *dans* le parcours (cartes d'inventions,
    roue de parcours, paris réel/fiction), jamais posée dans un coin.
 10. **Gardien du musée** (défi Deliwrapp, fiche 09) : chatbot détective, optionnel, accessible depuis le hall.
+11. **Casse-site** (défi Capgemini, fiche 07) : casse-briques où l'on casse le musée lui-même, optionnel.
 
 Ordre de livraison : 1-2-3 d'abord (puis 9 et 10, qui rapportent des points de défi) (musée minimal complet), puis le reste. Un musée minimal
 fini à 4h vaut mieux que 8 fonctions à moitié faites à 8h.

@@ -21,6 +21,7 @@ Cible : **WCAG 2.2 niveau AA** (base du RGAA français). À respecter par **chaq
 ## Cas des défis
 - Casino (CGI, dont le thème est justement l'ergonomie et l'accessibilité) : cartes/roue utilisables au clavier,
   résultat annoncé en texte (`aria-live`), sons **coupés par défaut**, pas de hasard qui bloque un contenu.
+- Casse-briques (Capgemini) : jouable au clavier, bouton Pause, score en `aria-live`, jamais obligatoire.
 - Chatbot (Deliwrapp) : `aria-live="polite"`, champ labellisé, bouton « Quitter » toujours accessible,
   jamais obligatoire pour visiter.
 

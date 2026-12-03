@@ -14,7 +14,7 @@ Lister ce qui bloque des décisions. Chaque réponse → un fichier dans `memos/
 - ~~17:30 — Stack technique~~ → réglé : `decisions/0003-stack-vite-js.md`.
 - ~~17:30 — Défis partenaires visés~~ → réglé : 4 défis, voir `decisions/0002-defis-retenus.md`.
 - 18:00 — Fournisseur LLM + clé API pour le chatbot / casino (qui paie, quel modèle) ?
-- 18:00 — Setup Toyota (template, empreinte, SonarCloud, protection de `main`) : à faire par Pierre (propriétaire du repo).
+- 19:00 — Pierre : changer l'inscription sur nuitdelinfo.com (défis : CGI, Capgemini « Casse-site », Red Bull, Deliwrapp).
 - 17:30 — Hébergement / URL de rendu (doit servir aussi une fonction serveur pour l'IA).
 
 ## Pour la suite

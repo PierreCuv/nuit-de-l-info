@@ -25,6 +25,6 @@ bloquer l'accès au musée (accessibilité).
 - Prompt système versionné dans un fichier dédié : persona, règles de respect, compteur de tours,
   format du verdict (humain/IA + confiance + 2-3 indices cités).
 - Le compteur de tours et la fin de partie sont gérés **par le code**, pas laissés au LLM.
-- Tests : logique de tour/verdict testée avec un LLM simulé (couverture exigée par le défi Toyota).
+- Tests : logique de tour/verdict testée avec un LLM simulé (règle de l'équipe : toute logique est testée).
 - Accessibilité : `aria-live="polite"` sur les messages, champ labellisé, bouton « Quitter » visible.
 - Le même backend LLM peut servir la composante IA du défi CGI (une seule intégration).
