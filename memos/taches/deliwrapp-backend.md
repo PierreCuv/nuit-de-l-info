@@ -17,6 +17,7 @@ Fonction serveur qui gère les tours (5 à 8) et le verdict (humain/IA + confian
 `POST /api/chat` avec `{ historique: [{ role: 'gardien'|'visiteur', texte }], message?, finir? }`
 - `{}` → première question (`tour: 0`).
 - `message` → `{ type: 'question', texte, tour, peutConclure }`. `peutConclure` vrai dès 5 réponses.
+  **N'afficher le bouton « Conclure » que si `peutConclure` est vrai** : avant 5 réponses, `finir` est ignoré.
 - `finir: true` (dès 5 réponses, avec ou sans message) ou 8e réponse → `{ type: 'verdict', fini: true,
   verdict: 'humain'|'ia'|'incertain', confiance (0-100), indices: [..], texte }`.
 - Erreurs : 400 entrée invalide, 503 LLM non configuré, 502 LLM en panne (`{ erreur }`, texte affichable).
@@ -28,4 +29,5 @@ donc fournisseur au choix (issue #7 pas encore tranchée).
 
 ## Pour la suite
 - `npm run dev` (Vite) ne sert pas `api/` : tester l'API avec `vercel dev` ou en déployé.
+- Prévoir un plafond de dépense chez le fournisseur LLM : l'endpoint est public, sans limite d'appels.
 - Le casino (#14) peut réutiliser `appelerLLM` d'`api/chat.js`.

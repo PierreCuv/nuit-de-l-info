@@ -45,6 +45,7 @@ export async function traiterChat(corpsRequete, { llm, prompt = PROMPT_DETECTIVE
   try {
     brut = await llm(messages, { maxTokens: etape.etape === 'verdict' ? 600 : 250 });
   } catch (e) {
+    console.error('api/chat :', e.message);
     const status = e.status ?? 502;
     return { status, corps: { erreur: 'Le gardien est momentanément indisponible. Le musée, lui, reste ouvert !' } };
   }

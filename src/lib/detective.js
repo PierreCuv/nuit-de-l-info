@@ -19,7 +19,7 @@ export function validerRequete(corps) {
     return { erreur: `historique : tableau de ${HISTORIQUE_MAX} messages maximum.` };
   }
   for (const m of historique) {
-    if (!m || !(m.role in ROLES) || typeof m.texte !== 'string' || m.texte.length > TEXTE_MAX) {
+    if (!m || !Object.hasOwn(ROLES, m.role) || typeof m.texte !== 'string' || m.texte.length > TEXTE_MAX) {
       return { erreur: 'historique : chaque message a un role (gardien|visiteur) et un texte court.' };
     }
   }
@@ -64,10 +64,12 @@ export function construireMessages(promptSysteme, { historique, message }, { eta
     ];
   }
   if (etape === 'verdict') {
+    // La consigne va dans le prompt système : un visiteur ne peut pas l'imiter avec le même poids.
+    const fin = conversation.at(-1)?.role === 'user' ? [] : [{ role: 'user', content: '[Le visiteur attend le verdict.]' }];
     return [
-      { role: 'system', content: promptSysteme },
+      { role: 'system', content: `${promptSysteme}\n\n${consigneVerdict(tours)}` },
       ...conversation,
-      { role: 'user', content: consigneVerdict(tours) },
+      ...fin,
     ];
   }
   const consigne = `\n\n[Tour ${tours} sur ${TOURS_MAX} maximum. Ne rends pas encore de verdict : rebondis et pose ta question suivante.]`;

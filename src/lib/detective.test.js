@@ -36,6 +36,8 @@ describe('validerRequete', () => {
     expect(validerRequete({ historique: [{ role: 'admin', texte: 'x' }] }).erreur).toBeTruthy();
     expect(validerRequete({ historique: [{ role: 'visiteur', texte: 3 }] }).erreur).toBeTruthy();
     expect(validerRequete({ historique: [null] }).erreur).toBeTruthy();
+    expect(validerRequete({ historique: [{ role: 'toString', texte: 'x' }] }).erreur).toBeTruthy();
+    expect(validerRequete({ historique: [{ role: '__proto__', texte: 'x' }] }).erreur).toBeTruthy();
     expect(validerRequete({ historique: [{ role: 'visiteur', texte: 'a'.repeat(1001) }] }).erreur).toBeTruthy();
     const long = Array.from({ length: HISTORIQUE_MAX + 1 }, () => ({ role: 'gardien', texte: 'q' }));
     expect(validerRequete({ historique: long }).erreur).toBeTruthy();
@@ -102,12 +104,19 @@ describe('construireMessages', () => {
     expect(m.at(-1).content).toBe('ma réponse');
   });
 
-  it('verdict : termine par la consigne JSON', () => {
+  it('verdict : consigne JSON dans le prompt système, jamais dans un message visiteur', () => {
     const m = construireMessages('PROMPT', { historique: partie(5), message: '' }, { etape: 'verdict', tours: 5 });
-    expect(m[0]).toEqual({ role: 'system', content: 'PROMPT' });
-    expect(m.at(-1).role).toBe('user');
-    expect(m.at(-1).content).toMatch(/JSON/);
-    expect(m.at(-1).content).toContain('5 réponses');
+    expect(m[0].role).toBe('system');
+    expect(m[0].content).toMatch(/^PROMPT/);
+    expect(m[0].content).toMatch(/JSON/);
+    expect(m[0].content).toContain('5 réponses');
+    expect(m.at(-1)).toEqual({ role: 'user', content: '[Le visiteur attend le verdict.]' });
+    expect(m.slice(1).some((x) => /JSON/.test(x.content))).toBe(false);
+  });
+
+  it('verdict : finit sur la réponse du visiteur quand il y en a une', () => {
+    const m = construireMessages('PROMPT', { historique: partie(7), message: 'dernière' }, { etape: 'verdict', tours: 8 });
+    expect(m.at(-1)).toEqual({ role: 'user', content: 'dernière' });
   });
 });
 
