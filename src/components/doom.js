@@ -2,7 +2,7 @@ import '../styles/doom.css';
 import { detecteurDoom, frappeIgnoree, ROUTE_DOOM, MESSAGE_QUITTER } from '../lib/doom.js';
 
 /**
- * Easter egg : taper « iddqd » (hors champ) ouvre la route secrète `#/iddqd`, qui affiche DOOM shareware
+ * Easter egg : taper « iddqd » (hors champ) ou l'événement `musee:doom` sur document ouvre la route secrète `#/iddqd`, qui affiche DOOM shareware
  * dans une iframe (public/doom/). Rien n'est chargé avant l'ouverture ; en quittant (bouton, Échap),
  * l'iframe est retirée du DOM : le moteur s'arrête et sa mémoire est libérée.
  */
@@ -49,12 +49,19 @@ export function installerDoom({ win = window, doc = document } = {}) {
     if (taper(ev.key)) win.location.hash = ROUTE_DOOM;
   };
 
+  // 2e déclencheur : le formulaire de sortie (PR #40) envoie `musee:doom` ; annuler = « DOOM s'en charge ».
+  const auSignal = (ev) => {
+    ev.preventDefault();
+    win.location.hash = ROUTE_DOOM;
+  };
+
   // Échap dans le jeu : l'iframe a le focus, elle prévient le musée.
   const auMessage = (ev) => {
     if (ouvert && ev.source === ouvert.iframe.contentWindow && ev.data === MESSAGE_QUITTER) fermer();
   };
 
   doc.addEventListener('keydown', auClavier);
+  doc.addEventListener('musee:doom', auSignal);
   win.addEventListener('hashchange', suivreRoute);
   win.addEventListener('message', auMessage);
   suivreRoute();
@@ -65,6 +72,7 @@ export function installerDoom({ win = window, doc = document } = {}) {
     retirer() {
       fermer();
       doc.removeEventListener('keydown', auClavier);
+      doc.removeEventListener('musee:doom', auSignal);
       win.removeEventListener('hashchange', suivreRoute);
       win.removeEventListener('message', auMessage);
     },

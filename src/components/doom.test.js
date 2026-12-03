@@ -64,4 +64,13 @@ describe('easter egg DOOM', () => {
     expect(document.querySelector('dialog.doom')).toBeNull();
     expect(location.hash).toBe('#contenu');
   });
+
+  it('l’événement musee:doom est annulé et ouvre DOOM', async () => {
+    doom = installerDoom();
+    const ev = new CustomEvent('musee:doom', { cancelable: true });
+    document.dispatchEvent(ev);
+    expect(ev.defaultPrevented).toBe(true);
+    await attendreRoute();
+    expect(document.querySelector('dialog.doom iframe')).not.toBeNull();
+  });
 });
