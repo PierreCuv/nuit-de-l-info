@@ -23,8 +23,16 @@ Fini = tout jouable au clavier, tests verts, build OK.
   41 tests) ; 74 tests verts, couverture 97 %, build OK (table chargée à la demande, 13 Ko).
   main.js : 2 lignes (import + installerCasino à la place de l'avatar statique).
   Conseil : client prêt (`ia.js`, POST /api/casino { faits } → { texte }, 3 appels max, cache, repli).
+- 22:27 — refonte visuelle demandée par Hugo : chaque jeu dans sa modale (`modal.js`).
+  Roulette = roue SVG (ordre européen) + tapis de mise multi-paris ; blackjack = vraies cartes HTML/CSS
+  animées ; machine = meuble CSS, rouleaux qui défilent, levier ; boutique = booster TCG (déchirer,
+  retourner 5 cartes, holo) ; classeur = pages de 9 pochettes. 2 monnaies : jetons (miser) et
+  jetons dorés (gagnés en gagnant, 2 = 1 booster de 5 cartes, ≥1 nouvelle garantie).
+  84 tests, couverture 98 %, build : table 31 Ko (12 Ko gzip), chargée au 1er duel. Zéro image.
 
 ## Essayé / échoué
+- Unités `cqi` sur l'élément conteneur lui-même : elles visent l'ancêtre → cartes cassées. Corrigé
+  avec un `.souvenir__cadre` intérieur.
 - 
 
 ## Pour la suite
