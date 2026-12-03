@@ -1,0 +1,36 @@
+:root {
+  --nuit: #0f1d4a;
+  --lune: #ffd45c;
+  --texte: #f4f6ff;
+  --fiction: #7fd1ff;
+  --espace: 1rem;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font: 1.125rem/1.6 system-ui, sans-serif;
+  background: var(--nuit);
+  color: var(--texte);
+}
+
+header, main, footer { max-width: 60rem; margin: 0 auto; padding: var(--espace); }
+nav { display: flex; gap: var(--espace); }
+
+a { color: var(--lune); }
+:focus-visible { outline: 3px solid var(--lune); outline-offset: 3px; }
+
+.evitement { position: absolute; left: -999px; }
+.evitement:focus { left: var(--espace); top: var(--espace); background: var(--nuit); padding: .5rem; }
+
+.bouton { display: inline-block; padding: .75rem 1.25rem; background: var(--lune); color: var(--nuit); font-weight: 700; text-decoration: none; border-radius: .5rem; }
+
+.oeuvre { border-left: 4px solid var(--lune); padding-left: var(--espace); margin-block: 2rem; }
+.oeuvre.fiction { border-left-color: var(--fiction); }
+.etiquette { font-size: .9rem; opacity: .9; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}
