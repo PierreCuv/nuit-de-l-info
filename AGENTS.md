@@ -9,14 +9,12 @@ Plusieurs agents travaillent **en même temps** sur ce repo : la seule mémoire 
 - Équipe de 12 humains + leurs agents.
 - Exigence forte du sujet : musée **accessible au plus grand nombre** (voir `Context/expertise/04`).
 - Ton : rêve, inspiration, optimisme, humour bienvenu (« n'oubliez pas de vous amuser »).
-- **4 défis partenaires** visés, chacun avec ses contraintes (voir le tableau ci-dessous) :
-  CGI casino + IA · **Toyota qualité/CI (règles imposées à tous)** · Red Bull ≤ 300 Mo · Deliwrapp chatbot détective.
+- **3 défis partenaires** visés, chacun avec ses contraintes (voir le tableau ci-dessous) :
+  CGI casino + IA · Red Bull ≤ 300 Mo · Deliwrapp chatbot détective. (Toyota abandonné : `memos/decisions/0004`.)
 
 ## Contraintes non négociables (issues des défis)
 - **Repo public** : aucun secret, aucune clé API commitée. Clés → variables d'environnement de l'hébergeur.
-- **Merge sur `main` uniquement si CI + Quality Gate SonarCloud verts** (Toyota). On corrige, on ne contourne pas.
-- **Toute logique = tests dans la même PR**, avec rapport de couverture (Toyota). La couverture ne baisse pas.
-- **Ne jamais modifier le fichier d'appel du workflow Toyota** (3 lignes, template imposé).
+- **Merge sur `main` uniquement après approbation d'un des 5 relecteurs humains** (`.github/CODEOWNERS`). `main` est protégée.
 - **Mémoire du site ≤ 300 Mo** (Red Bull) : pas de lib lourde, pas d'IA exécutée dans le navigateur, lazy-load.
 - IA (chatbot, casino) **côté serveur uniquement**.
 
@@ -33,12 +31,11 @@ Plusieurs agents travaillent **en même temps** sur ce repo : la seule mémoire 
    | `04-accessibilite.md` | **tout dev front** |
    | `05-livraison-jury.md` | lead, déploiement, démo |
    | `06-defi-cgi-casino.md` | fonctionnalité casino + IA |
-   | `07-defi-toyota-tps.md` | **tout le monde** (CI, tests, merge) |
    | `08-defi-redbull-memoire.md` | tout dev front, perf |
    | `09-defi-deliwrapp-chatbot.md` | chatbot détective, backend IA |
    | `10-stack-vite-js.md` | **tout agent qui code** (structure, commandes, règles) |
 
-PDF sources : `Context/*.pdf` (sujet + 4 défis).
+PDF sources : `Context/*.pdf` (sujet + défis ; Toyota n'est plus visé).
 
 ## Règles de travail
 - **Une tâche = une branche = une PR.** Jamais de commit direct sur `main`.
@@ -66,8 +63,8 @@ PDF sources : `Context/*.pdf` (sujet + 4 défis).
 - Commits petits et fréquents (≤ 30 min), `git push` à chaque fois. Rebase régulier sur `main`
   (`git pull --rebase origin main`). Conflit : garder les deux intentions ; jamais `--force` sur
   `main` (`--force-with-lease` toléré sur ta propre branche seulement).
-- Fini : `gh pr ready`, CI + Quality Gate verts, relecture rapide (humain ou autre agent), puis merge
-  **sans squash** (`gh pr merge --merge`) : chaque commit compte pour le kaizen Toyota (≥ 20 sur `main`).
+- Fini : `gh pr ready`, puis demander l'approbation d'un des 5 relecteurs humains (un agent ne peut pas
+  approuver), puis `gh pr merge --merge`.
   Supprimer la branche après merge. PR courtes : viser < 2 h de vie.
 - Ne touche qu'aux fichiers de ta tâche. Fichier partagé (layout, styles globaux, config) → PR à
   part, minuscule, mergée vite.
