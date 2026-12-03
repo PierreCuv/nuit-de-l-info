@@ -3,6 +3,7 @@ import { creerMagasin } from './magasin.js';
 import { installerChibi } from './chibi.js';
 import { installerVerrous } from './verrou.js';
 import { creerConseillerIA } from './ia.js';
+import { installerBonus } from './bonus.js';
 
 /** Va à l'année `annee` de la frise et y met le focus. */
 export function allerA(annee) {
@@ -24,7 +25,8 @@ export function installerCasino({
   conseiller = creerConseillerIA(),
 }) {
   const magasin = creerMagasin(stockage);
-  if (frise) installerVerrous(frise, magasin);
+  const bandeau = frise ? installerVerrous(frise, magasin) : null;
+  installerBonus({ bandeau, magasin, allerA, marque: document.querySelector('.marque') });
   let table;
   const chibi = installerChibi(pied, {
     ouvrir: async () => {
