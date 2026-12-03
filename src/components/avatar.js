@@ -16,7 +16,7 @@ export const AVATARS = {
 export function creerAvatar(pose, { taille = 160, decoratif = false } = {}) {
   if (!(pose in AVATARS)) throw new Error(`Pose d'avatar inconnue : ${pose}`);
   const img = document.createElement('img');
-  img.src = `/avatars/${pose}.png`;
+  img.src = `/avatars/${pose}.webp`;
   img.alt = decoratif ? '' : AVATARS[pose];
   img.className = `avatar avatar--${pose}`;
   img.height = taille;

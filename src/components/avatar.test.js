@@ -7,7 +7,7 @@ describe('creerAvatar', () => {
     for (const pose of Object.keys(AVATARS)) {
       const img = creerAvatar(pose);
       expect(img.tagName).toBe('IMG');
-      expect(img.getAttribute('src')).toBe(`/avatars/${pose}.png`);
+      expect(img.getAttribute('src')).toBe(`/avatars/${pose}.webp`);
       expect(img.alt).toBe(AVATARS[pose]);
       expect(img.classList.contains(`avatar--${pose}`)).toBe(true);
       expect(img.height).toBe(160);
