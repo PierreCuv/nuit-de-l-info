@@ -482,6 +482,7 @@ describe('classeur', () => {
     expect(d.querySelectorAll('.pochette')).toHaveLength(3);
     cliquer(d, 'Échanger');
     expect(annonce()).toContain('Échange réussi');
+    expect(d.querySelectorAll('.pochette--nouvelle')).toHaveLength(1);
     expect(magasin.etat.cartes[2026]).toBe(1);
     cliquer(d, 'Échanger');
     expect(annonce()).toContain('Il te faut');
@@ -493,7 +494,10 @@ describe('classeur', () => {
   it('une carte obtenue mène à son année', () => {
     const allerVers = vi.fn();
     ouvrirClasseur(ctx, { allerVers });
-    derniere().querySelector('.pochette__bouton').click();
+    const b = derniere().querySelector('.pochette__bouton');
+    expect(b.hasAttribute('aria-label')).toBe(false);
+    expect(b.textContent).toContain('voir cette année dans la frise');
+    b.click();
     expect(allerVers).toHaveBeenCalledWith(2026);
   });
 });
