@@ -47,3 +47,16 @@ describe('afficherFrise', () => {
     expect(unobserve).toHaveBeenCalledWith(premiere);
   });
 });
+
+describe('chargement de la page', () => {
+  it('monte la frise et la barre de visite guidée quand #frise existe', async () => {
+    vi.stubGlobal('IntersectionObserver', undefined);
+    document.body.innerHTML = '<ol id="frise"></ol>';
+    vi.resetModules();
+    await import('./main.js');
+    expect(document.querySelectorAll('#frise .carte')).toHaveLength(21);
+    expect(document.querySelector('nav.visite')?.nextElementSibling?.id).toBe('frise');
+    document.body.replaceChildren();
+    vi.unstubAllGlobals();
+  });
+});
