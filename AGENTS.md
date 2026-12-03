@@ -36,6 +36,7 @@ Plusieurs agents travaillent **en même temps** sur ce repo : la seule mémoire 
    | `07-defi-toyota-tps.md` | **tout le monde** (CI, tests, merge) |
    | `08-defi-redbull-memoire.md` | tout dev front, perf |
    | `09-defi-deliwrapp-chatbot.md` | chatbot détective, backend IA |
+   | `10-stack-vite-js.md` | **tout agent qui code** (structure, commandes, règles) |
 
 PDF sources : `Context/*.pdf` (sujet + 4 défis).
 
@@ -71,7 +72,6 @@ Ton memo `memos/taches/<slug>.md` est ta mémoire. Après un compact, un `/clear
 **relis-le avant toute action**. Claude Code le fait automatiquement via `CLAUDE.local.md` (voir
 `CLAUDE.md`) ; les autres outils utilisent `AGENTS.local.md` (ignoré par git) comme pense-bête.
 
-## Stack
-Non décidée → voir `memos/decisions/` et la proposition dans `Context/expertise/05-livraison-jury.md`
-(elle doit permettre : tests + couverture, fonction serveur pour l'IA, légèreté mémoire). Tant que rien n'est écrit, ne pas initialiser de framework :
-proposer une décision (template dans `memos/decisions/_TEMPLATE.md`) et la faire valider par un humain.
+## Stack (décidée, voir `memos/decisions/0003-stack-vite-js.md`)
+**Vite + HTML/CSS/JavaScript natif**, tests **Vitest** (+ couverture LCOV), backend IA = fonction JS `api/chat.js`.
+Pas de framework, pas de TypeScript, pas de Python. Avant d'écrire du code : lire `Context/expertise/10-stack-vite-js.md`.

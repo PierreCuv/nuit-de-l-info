@@ -12,12 +12,8 @@
 | 06h-07h30 | Rendu : vérif finale, captures, texte de présentation. |
 | 08h01 | Fin. Rien n'est accepté après. |
 
-## Stack (proposition, à acter en décision)
-Les défis fixent le cadre : tests avec couverture (Toyota), IA côté serveur (Deliwrapp, CGI), ≤ 300 Mo (Red Bull).
-- Front **statique et léger** : HTML/CSS/JS natifs, outillés avec **Vite** (build) + **Vitest** (tests, couverture LCOV).
-- **Une seule fonction serveur** pour les appels LLM (chatbot + IA du casino), clé API en variable d'environnement.
-- Hébergement qui sert le statique **et** la fonction (type Vercel/Netlify). GitHub Pages seul ne suffit pas.
-- Contenu en fichiers de données (voir `02`).
+## Stack (décidée)
+Vite + JS natif, Vitest, fonction `api/chat.js`. Voir `10-stack-vite-js.md` et la décision 0003.
 
 ## Défis partenaires retenus (fiches 06 à 09)
 | Défi | Partenaire | À rendre / à prouver |
