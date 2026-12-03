@@ -9,6 +9,7 @@ export function appliquerVerrous(liste, etat) {
     const annee = anneeDe(etape);
     const carte = etape.querySelector('.carte');
     const contenu = etape.querySelector('.carte__contenu');
+    const image = etape.querySelector('.carte__image');
     if (!annee || !carte || !contenu) continue;
     const ouverte = estDebloquee(etat, annee);
     etape.classList.toggle('etape--verrouillee', !ouverte);
@@ -16,12 +17,14 @@ export function appliquerVerrous(liste, etat) {
     if (ouverte) {
       mot?.remove();
       contenu.removeAttribute('aria-hidden');
+      image?.removeAttribute('aria-hidden');
       carte.removeAttribute('aria-label');
       carte.setAttribute('aria-labelledby', `carte-${annee}`);
     } else if (!mot) {
       mot = el('p', { class: 'verrou', text: `Souvenir effacé. Gagne la carte ${annee} au casino du croupier.` });
       carte.append(mot);
       contenu.setAttribute('aria-hidden', 'true');
+      image?.setAttribute('aria-hidden', 'true'); // son alt dévoilerait le souvenir effacé
       carte.removeAttribute('aria-labelledby');
       carte.setAttribute('aria-label', `${annee} : souvenir effacé. Gagne sa carte au casino ou active la visite libre.`);
     }

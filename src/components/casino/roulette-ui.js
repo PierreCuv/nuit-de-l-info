@@ -6,6 +6,7 @@ import {
   ORDRE_ROUE, couleur, lancerRoulette, gainRoulette, pleinGagnant, multiplicateur, libellePari,
 } from '../../lib/casino/roulette.js';
 import { conseilRoulette } from '../../lib/casino/conseil.js';
+import { REGLES } from '../../lib/casino/collection.js';
 
 const PAS = 360 / 37;
 const C = 160;
@@ -174,9 +175,16 @@ export function ouvrirRoulette(ctx) {
                 maj();
               }),
               t.boutonConseil(() => {
-                if (total()) return conseilRoulette(mises);
-                t.dire('Pose d’abord tes jetons, je te dirai tes chances !');
-                return null;
+                if (!total()) {
+                  t.dire('Pose d’abord tes jetons, je te dirai tes chances !');
+                  return null;
+                }
+                // Le conseil ne doit pas manger les jetons déjà posés (mises retirées seulement au lancer).
+                if (total() + REGLES.prixConseil > ctx.magasin.etat.jetons) {
+                  t.dire(`Garde tes jetons pour ta mise : un conseil coûte ${REGLES.prixConseil} jetons de plus.`);
+                  return null;
+                }
+                return conseilRoulette(mises);
               })),
             t.annonce)),
       ];

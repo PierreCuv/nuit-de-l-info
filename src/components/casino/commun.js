@@ -1,6 +1,9 @@
 import { el, bouton } from './outils.js';
 import { jeton } from './visuels.js';
 import { creerAvatar } from '../avatar.js';
+import { sons } from './sons.js';
+import { ouvrirPrevention } from './prevention.js';
+import { vientDePasserAZero } from '../../lib/casino/prevention.js';
 import { REGLES, miser, payer, nbObtenues, ANNEES } from '../../lib/casino/collection.js';
 
 export const VALEURS_JETONS = [5, 10, 25, 50, 100];
@@ -45,10 +48,14 @@ export function creerTableDeJeu(ctx, auNettoyage) {
   const { magasin, rng, conseiller } = ctx;
   const bulle = el('p', { class: 'mini-croupier__bulle', 'aria-live': 'polite' });
   const annonce = el('p', { class: 'jeu__annonce', 'aria-live': 'polite' });
-  const dire = (t) => { bulle.textContent = t; };
+  const dire = (t) => {
+    if (ctx.prevention?.isConnected) return; // la prévention passe avant les répliques
+    bulle.textContent = t;
+  };
   const annoncer = (t, ton = '') => {
     annonce.textContent = t;
     annonce.dataset.ton = ton;
+    if (ton) sons.jouer(ton);
   };
 
   return {
@@ -65,12 +72,18 @@ export function creerTableDeJeu(ctx, auNettoyage) {
         return false;
       }
       magasin.maj(e);
+      ctx.apresRuine = false;
       return true;
     },
     /** Paie et rend la phrase de résultat. */
     regler(mise, gain, bonusDores) {
+      const avant = magasin.etat.jetons + mise;
       const r = payer(magasin.etat, mise, gain, bonusDores);
       magasin.maj(r.etat);
+      if (vientDePasserAZero(avant, r.etat.jetons)) {
+        ctx.apresRuine = true;
+        ctx.prevention = ouvrirPrevention(ctx);
+      }
       const texte = r.gain > 0 ? `Tu récupères ${r.gain} jetons.` : 'La mise est perdue.';
       return `${texte}${r.dores ? ` +${r.dores} jeton${r.dores > 1 ? 's' : ''} doré${r.dores > 1 ? 's' : ''} !` : ''}`;
     },
