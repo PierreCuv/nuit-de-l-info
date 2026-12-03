@@ -7,6 +7,7 @@ import { monterMascotte } from './components/mascotte.js';
 import { installerVisite } from './components/visite.js';
 import { installerSouvenirs } from './components/souvenirs.js';
 import { afficherSortie } from './components/sortie.js';
+import { installerDoom } from './components/doom.js';
 
 /**
  * Construit la frise verticale dans `liste` et fait apparaître les étapes au fur et à mesure du défilement.
@@ -68,3 +69,4 @@ installerCasseSite(document.getElementById('casse-site'));
 
 const sortie = document.getElementById('sortie');
 if (sortie) afficherSortie(sortie);
+installerDoom(); // easter egg : « iddqd » ou 3 mensonges dans le formulaire de sortie (musee:doom)

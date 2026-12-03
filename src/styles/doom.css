@@ -1,0 +1,26 @@
+/* Easter egg DOOM (src/components/doom.js) */
+.doom {
+  width: min(96vw, 1000px);
+  max-height: 96vh;
+  padding: 1rem;
+  border: 2px solid var(--bordure);
+  border-radius: var(--rayon);
+  background: #000;
+  color: var(--texte);
+}
+.doom::backdrop { background: rgb(0 0 0 / .85); }
+.doom-barre { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; justify-content: space-between; }
+.doom-barre h2 { margin: 0; font-size: 1.2rem; }
+.doom-quitter {
+  padding: .5rem 1rem;
+  border: 2px solid var(--jaune);
+  border-radius: 999px;
+  background: var(--jaune);
+  color: #000;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.doom-quitter:focus-visible, .doom-jeu:focus-visible { outline: 3px solid var(--texte); outline-offset: 3px; }
+.doom-avertissement { margin: .5rem 0; color: var(--texte-doux); font-size: .9rem; }
+.doom-jeu { display: block; width: 100%; aspect-ratio: 8 / 5; max-height: 75vh; border: 0; background: #000; }
