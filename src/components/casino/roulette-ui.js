@@ -62,7 +62,7 @@ const caseTapis = (cle, texte, { c1, c2 = c1 + 1, r1, r2 = r1 + 1, classe = '' }
     'data-cle': cle,
     // --m1/--m2 : colonne sur mobile (tapis vertical, 1-2-3 de gauche à droite)
     style: `--c1:${c1};--c2:${c2};--r1:${r1};--r2:${r2};--m1:${r1 <= 3 ? 5 - r2 : r1};--m2:${r1 <= 3 ? 5 - r1 : r2}`,
-  }, el('span', { class: 'tapis__texte', text: texte }), el('span', { class: 'tapis__mise' }));
+  }, el('span', { class: 'tapis__texte', text: texte }), el('span', { class: 'sr-only tapis__nom' }), el('span', { class: 'tapis__mise', 'aria-hidden': 'true' }));
 
 /** Tapis de roulette : 0, numéros 1-36 en 3 lignes, colonnes, douzaines, chances simples. */
 function creerTapis(poser) {
@@ -84,11 +84,11 @@ function creerTapis(poser) {
         const m = mises[cle] ?? 0;
         const marque = b.querySelector('.tapis__mise');
         marque.replaceChildren(...(m ? [jeton(m >= 100 ? 100 : m >= 50 ? 50 : m >= 25 ? 25 : m >= 10 ? 10 : 5, { taille: 26 }), el('span', { text: String(m) })] : []));
-        // Le nom accessible commence par le texte visible (WCAG 2.5.3) et dit la couleur des numéros.
+        // Nom accessible = texte visible + précisions masquées (WCAG 2.5.3), couleur des numéros dite en texte.
         const visible = b.querySelector('.tapis__texte').textContent;
         const libelle = libellePari(cle);
-        const nom = `${libelle.includes(visible) ? libelle : `${visible}, ${libelle}`}${/^n\d+$/.test(cle) ? ` ${couleur(Number(cle.slice(1)))}` : ''}`;
-        b.setAttribute('aria-label', `${nom}, paie ${multiplicateur(cle)} fois${m ? `, ${m} jetons posés` : ''}`);
+        const precision = /^n\d+$/.test(cle) ? ` ${couleur(Number(cle.slice(1)))}` : libelle === visible ? '' : `, ${libelle}`;
+        b.querySelector('.tapis__nom').textContent = `${precision}, paie ${multiplicateur(cle)} fois${m ? `, ${m} jetons posés` : ''}`;
         b.classList.toggle('tapis__case--gagnante', gagnant !== null && cle === `n${gagnant}`);
       }
     },

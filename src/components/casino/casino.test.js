@@ -280,14 +280,16 @@ describe('roulette', () => {
   it('nomme chaque case par son texte visible, sans info portée par la couleur seule', () => {
     ouvrirRoulette(ctx);
     const d = derniere();
-    const nom = (cle) => d.querySelector(`[data-cle="${cle}"]`).getAttribute('aria-label');
-    for (const b of d.querySelectorAll('.tapis__case')) {
-      expect(b.getAttribute('aria-label')).toContain(b.querySelector('.tapis__texte').textContent);
-    }
-    expect(d.querySelector('[data-cle="rouge"]').textContent).toBe('Rouge');
-    expect(nom('n17')).toMatch(/^Numéro 17 noir,/);
-    expect(nom('noir')).toMatch(/^Noir,/);
-    expect(nom('colonne1')).toMatch(/^2 pour 1, 1re colonne/);
+    // nom accessible = texte du bouton hors partie aria-hidden (pas d'aria-label qui masquerait le texte visible)
+    const nom = (cle) => {
+      const b = d.querySelector(`[data-cle="${cle}"]`);
+      expect(b.hasAttribute('aria-label')).toBe(false);
+      return b.querySelector('.tapis__texte').textContent + b.querySelector('.tapis__nom').textContent;
+    };
+    expect(d.querySelector('[data-cle="rouge"] .tapis__texte').textContent).toBe('Rouge');
+    expect(nom('n17')).toBe('17 noir, paie 36 fois');
+    expect(nom('rouge')).toBe('Rouge, paie 2 fois');
+    expect(nom('colonne1')).toBe('2 pour 1, 1re colonne, paie 3 fois');
   });
 
   it('pose des jetons, lance, paie un plein avec bonus doré', async () => {
@@ -296,7 +298,7 @@ describe('roulette', () => {
     cliquer(d, 'Lancer');
     expect(annonce()).toContain('Pose d’abord');
     d.querySelector('[data-cle="n0"]').click();
-    expect(d.querySelector('[data-cle="n0"]').getAttribute('aria-label')).toContain('10 jetons posés');
+    expect(d.querySelector('[data-cle="n0"] .tapis__nom').textContent).toContain('10 jetons posés');
     expect(d.querySelector('.roulette__total').textContent).toContain('10');
     cliquer(d, 'Conseil');
     await tick();
