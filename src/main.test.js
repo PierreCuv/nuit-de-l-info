@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, it, expect, afterEach, vi } from 'vitest';
-import { afficherFrise, naviguerAuClavier, suivreProgression } from './main.js';
+import { afficherFrise, suivreProgression } from './main.js';
 
 describe('suivreProgression', () => {
   it('met à jour --progression au chargement et au défilement', () => {
@@ -48,34 +48,15 @@ describe('afficherFrise', () => {
   });
 });
 
-describe('naviguerAuClavier', () => {
-  it('déplace le focus avec les flèches : ±1 an en horizontal, ±2 ans en vertical', () => {
+describe('chargement de la page', () => {
+  it('monte la frise et la barre de visite guidée quand #frise existe', async () => {
     vi.stubGlobal('IntersectionObserver', undefined);
-    const ol = document.createElement('ol');
-    document.body.append(ol);
-    afficherFrise(ol);
-    naviguerAuClavier(ol);
-    const cartes = [...ol.querySelectorAll('.carte')];
-    const appuyer = (key) => {
-      const ev = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
-      document.dispatchEvent(ev);
-      return ev;
-    };
-
-    expect(appuyer('ArrowRight').defaultPrevented).toBe(true);
-    expect(document.activeElement).toBe(cartes[0]); // 2026
-    appuyer('ArrowRight');
-    expect(document.activeElement).toBe(cartes[1]); // 2027
-    appuyer('ArrowDown');
-    expect(document.activeElement).toBe(cartes[3]); // 2029, même côté que 2027
-    appuyer('ArrowUp');
-    expect(document.activeElement).toBe(cartes[1]);
-    appuyer('ArrowLeft');
-    expect(document.activeElement).toBe(cartes[0]);
-    appuyer('ArrowLeft');
-    expect(document.activeElement).toBe(cartes[0]); // butée à 2026
-    expect(appuyer('Enter').defaultPrevented).toBe(false);
-    ol.remove();
+    document.body.innerHTML = '<ol id="frise"></ol>';
+    vi.resetModules();
+    await import('./main.js');
+    expect(document.querySelectorAll('#frise .carte')).toHaveLength(21);
+    expect(document.querySelector('nav.visite')?.nextElementSibling?.id).toBe('frise');
+    document.body.replaceChildren();
     vi.unstubAllGlobals();
   });
 });
