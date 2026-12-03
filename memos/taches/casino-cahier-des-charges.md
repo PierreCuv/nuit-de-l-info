@@ -16,6 +16,8 @@ les années de la frise, IA « Conseil du croupier »). Fini = doc validé par d
 - 21:11 — doc rédigé et validé par daemx : 1 carte = 1 année de frise, 3 jeux dans le MVP, comptoir SVG,
   râle = bulle, « Visite libre », IA via OpenRouter `:free` rationnée (plan B Groq).
 
+- 21:47 — poussé, PR brouillon #41 (compte hearts4daemon). Issue #14 assignée à simon5916 : se coordonner.
+
 ## Essayé / échoué
 - Croquis Freeform iCloud illisible par les agents (connexion requise) : demander un export PNG.
 
