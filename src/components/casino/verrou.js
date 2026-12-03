@@ -46,8 +46,8 @@ export function installerVerrous(liste, magasin) {
     const toutes = etat.visiteLibre || n === ANNEES.length;
     libre.hidden = toutes;
     texte.textContent = toutes
-      ? 'Tous les souvenirs sont restaurés. Bonne visite !'
-      : `${n}/${ANNEES.length} souvenirs restaurés. Les autres se sont effacés : réveille le guide en bas de page (clique-le 5 fois) pour les regagner au casino.`;
+      ? 'Toutes les cartes sont débloquées. Bonne visite !'
+      : `Cartes gagnées ${n} / ${ANNEES.length}. Les autres souvenirs se sont effacés : réveille le guide en bas de page (clique-le 5 fois) pour les regagner au casino.`;
   });
   return bandeau;
 }
