@@ -35,6 +35,12 @@ describe('validerFiche', () => {
     expect(validerFiche(fiche({ categorie: 'toString' }))[0]).toContain('categorie inconnue');
   });
 
+  it('accepte une version FALC seulement si c’est un texte non vide', () => {
+    expect(validerFiche(fiche({ falc: 'Un texte simple.' }))).toEqual([]);
+    expect(validerFiche(fiche({ falc: ' ' }))).toEqual(['falc doit être un texte non vide']);
+    expect(validerFiche(fiche({ falc: 3 }))).toEqual(['falc doit être un texte non vide']);
+  });
+
   it('accepte seulement une source http(s)', () => {
     expect(validerFiche(fiche({ source: 'javascript:alert(1)' }))).toEqual(['source doit être une URL http(s)']);
     expect(validerFiche(fiche({ source: 'http://exemple.org' }))).toEqual([]);

@@ -218,6 +218,10 @@ a { color: inherit; }
 }
 .carte:hover .carte__texte, .carte:focus .carte__texte { max-height: 40rem; opacity: 1; } /* 40rem : rien n'est coupé à 320 px ni à 200 % */
 
+.carte__falc { margin-top: .6rem; }
+.carte__falc summary { cursor: pointer; color: var(--jaune); font-weight: 700; }
+.carte__falc p { margin-top: .4rem !important; white-space: pre-line; font-size: 1.1rem; line-height: 1.6; }
+
 .carte__fiction {
   display: inline-block;
   margin-top: .6rem !important;

@@ -1,10 +1,10 @@
-// Usage : npm run fiche -- --titre "..." --annee 2031 --categorie energie --qui "..." --histoire "..." --pourquoi "..." [--source URL] [--alt "..."]
+// Usage : npm run fiche -- --titre "..." --annee 2031 --categorie energie --qui "..." --histoire "..." --pourquoi "..." [--source URL] [--alt "..."] [--falc "version facile à lire"]
 import { parseArgs } from 'node:util';
 import { writeFileSync, readdirSync } from 'node:fs';
 import { creerFiche, CATEGORIES } from '../src/lib/chronologie.js';
 
 const options = Object.fromEntries(
-  ['titre', 'annee', 'categorie', 'qui', 'histoire', 'pourquoi', 'source', 'alt'].map((n) => [n, { type: 'string' }]),
+  ['titre', 'annee', 'categorie', 'qui', 'histoire', 'pourquoi', 'source', 'alt', 'falc'].map((n) => [n, { type: 'string' }]),
 );
 try {
   const { values } = parseArgs({ options });

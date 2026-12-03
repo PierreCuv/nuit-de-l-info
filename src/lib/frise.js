@@ -25,18 +25,20 @@ export function imageParDefaut(annee) {
  * Cartes de la frise, de `debut` à `fin` inclus, construites depuis les fiches de data/frise/.
  * @param {number} debut
  * @param {number} fin
- * @returns {{ annee: number, titre: string, texte: string, image: string, alt: string, fiction: boolean }[]}
+ * L'image par défaut est décorative (même planète pour toutes) : alt vide sauf si la fiche en fournit un.
+ * @returns {{ annee: number, titre: string, texte: string, image: string, alt: string, fiction: boolean, falc?: string }[]}
  */
 export function cartesFrise(debut = 2026, fin = 2046) {
   return fiches
     .filter(({ annee }) => annee >= debut && annee <= fin)
-    .map(({ annee, titre, histoire, alt }) => ({
+    .map(({ annee, titre, histoire, alt, falc }) => ({
       annee,
       titre,
       texte: histoire,
       image: imageParDefaut(annee),
-      alt: alt ?? `Illustration de l'année ${annee}`,
+      alt: alt ?? '',
       fiction: epoqueDe(annee) === 'fiction',
+      ...(falc && { falc }),
     }));
 }
 

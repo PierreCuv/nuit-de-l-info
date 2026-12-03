@@ -40,6 +40,7 @@ export function validerFiche(fiche) {
   }
   if (epoqueDe(fiche?.annee) === 'reel' && !fiche?.source) erreurs.push('source obligatoire pour un événement réel');
   if (fiche?.source !== undefined && !/^https?:\/\//.test(fiche.source)) erreurs.push('source doit être une URL http(s)');
+  if (fiche?.falc !== undefined && (typeof fiche.falc !== 'string' || fiche.falc.trim() === '')) erreurs.push('falc doit être un texte non vide');
   return erreurs;
 }
 
@@ -65,7 +66,7 @@ export function slugifier(texte) {
  */
 export function creerFiche(entree) {
   const contenu = { ...entree, annee: Number(entree.annee) };
-  for (const champ of ['source', 'alt']) if (!contenu[champ]) delete contenu[champ];
+  for (const champ of ['source', 'alt', 'falc']) if (!contenu[champ]) delete contenu[champ];
   const erreurs = validerFiche(contenu);
   const slug = slugifier(String(contenu.titre ?? ''));
   if (!slug) erreurs.push('titre sans lettre ni chiffre');
