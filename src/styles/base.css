@@ -250,7 +250,8 @@ a { color: inherit; }
 .suite span { display: inline-block; padding: .6rem 1.8rem; font-size: 1.2rem; font-style: italic; }
 .suite__texte { text-align: center; color: var(--texte-doux); margin: .75rem 0 2rem; }
 
-.pied { text-align: center; color: var(--texte-doux); font-size: .9rem; padding: 1rem; }
+.pied { text-align: center; color: var(--texte-doux); font-size: .9rem; padding: 1rem 1rem 7rem; }
+.avatar { width: auto; max-width: 100%; display: inline-block; }
 
 /* Barre de progression fixe en bas */
 .progression {
