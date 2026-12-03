@@ -17,8 +17,8 @@ Bouton « 🔨 Casser le musée » → mode démolition par-dessus la page :
 2. **Marteau** sur le sable ou sur un élément qui s'effrite → souffle / détache les particules proches.
 3. **Restaurer** (clic ou glisser comme un pinceau) : les particules touchées retournent à leur place ;
    l'élément réapparaît quand il est complet. **Tout réparer** remet tout. Échap / Quitter = tout réparé.
-4. **💥 Tout casser** : tous les blocs visibles à l'écran partent d'un coup, une seule onde depuis le centre.
-6. **Poids** : trop de débris → la page s'enfonce sous leur poids (tout casser = tout en bas) ; réparer la fait remonter.
+4. **💥 Tout casser** : tous les blocs de la page partent, une seule onde depuis le centre de l'écran (600 000 particules max).
+6. **Poids** : trop de débris → la page s'enfonce sous leur poids (tout casser = tout en bas). Elle ne remonte jamais seule.
 5. **Défilement libre** : les particules restent attachées à la page, le sol suit le bas de l'écran
    (`definirSol`) ; le sable resté plus bas dans la page est figé jusqu'à ce qu'on y redescende.
 
@@ -66,6 +66,15 @@ Bouton « 🔨 Casser le musée » → mode démolition par-dessus la page :
   Tout casser (~28 %) = ~25 écrans → tout en bas. Descente qui accélère (2 px/pas², max 160 px/pas),
   sans animation si `prefers-reduced-motion`. Réparer → la page remonte d'autant. Défiler à la main
   reste libre. Annonce aria-live. 52 tests, couverture 97,4 %, build 12,7 Ko.
+- 21:50 — retours de test (the_brucelee) :
+  - réparer faisait remonter la page toute seule → bloquait le défilement 5-6 s. Maintenant la page ne fait
+    que descendre sous le poids ; alléger ne la fait pas remonter.
+  - « Tout casser » ne cassait que l'écran → maintenant **toute la page**, du plus proche au plus loin (une onde).
+  - élément restauré au pinceau (jamais 100 %) = image trouée impossible à recasser → `recasser` (Tout casser)
+    et le marteau détachent de nouveau les particules revenues (`place`).
+  - Budget mémoire : page de 3 écrans = 437 000 particules, +79 Mo (~180 o/particule), cassée en 0,23 s.
+    Plafond `MAX_PARTICULES` = 600 000 (~110 Mo) ; au-delà, le bas de page tient bon (« saturé »).
+  57 tests, couverture 97,85 %, build 13,2 Ko.
 
 ## Essayé / échoué
 - v1 en briques (8×4 cellules) : jugé moins joli que des particules directes → remplacé en v2.
@@ -75,6 +84,7 @@ Bouton « 🔨 Casser le musée » → mode démolition par-dessus la page :
 - Chute libre « un grain sur deux, jamais juste après celui du dessous » : effet goutte-à-goutte, moche.
 - Détachement au hasard (50 % puis 85 % par pas) : le tas se vide par le dessous et reste en falaise.
 - Grain qui s'arrête net à l'atterrissage : une pluie dense monte en colonne → il doit rouler.
+- Page qui remonte toute seule quand on répare : elle se bat contre le défilement (bloqué 5-6 s).
 - Masque mis à jour par particule (clearRect/drawImage) : des milliers d'opérations canvas par image.
 - Physique à 1 pas par image : trop lent sur un écran à 30 Hz → pas fixe de 60/s (`PAS_MS`).
 - Fond hérité du parent (ex. dégradé) : faux rendu → on ne dessine que le fond propre de l'élément ;

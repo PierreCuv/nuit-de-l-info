@@ -1,5 +1,5 @@
 import { el } from '../lib/dom.js';
-import { creerMonde, definirSol, desintegrer, frapper, restaurer, toutRestaurer, avancer, charge, enfoncement } from '../lib/casse-site.js';
+import { creerMonde, definirSol, desintegrer, recasser, frapper, restaurer, toutRestaurer, avancer, charge, enfoncement } from '../lib/casse-site.js';
 import { photographier, couleursParCellule } from './casse-site-photo.js';
 import '../styles/casse-site.css';
 
@@ -13,6 +13,11 @@ const PAS_MS = 1000 / 60;
 /** La page qui s'enfonce sous le poids accélère comme une chute (px par pas²), jusqu'à une vitesse max (px par pas). */
 const ACCEL_POIDS = 2;
 const VITESSE_POIDS_MAX = 160;
+/**
+ * Budget mémoire (défi Red Bull ≤ 300 Mo) : ~180 octets par particule, donc 600 000 ≈ 110 Mo.
+ * Au-delà, on ne casse plus rien tant qu'on n'a pas réparé un peu.
+ */
+const MAX_PARTICULES = 600_000;
 
 const curseur = (emoji) =>
   `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32'><text y='26' font-size='26'>${emoji}</text></svg>`)}") 6 6, crosshair`;
@@ -22,10 +27,10 @@ const NOMS = { H1: 'Le titre', H2: 'Le sous-titre', H3: 'Le sous-titre', P: 'Le 
 /**
  * Active le mode démolition par-dessus la page. On peut continuer à faire défiler la page :
  * les particules restent attachées à la page et le sol suit le bas de l'écran.
- * @param {{ retourFocus?: HTMLElement }} [options]
+ * @param {{ retourFocus?: HTMLElement, maxParticules?: number }} [options]
  * @returns {() => void} quitte le mode : tout est réparé d'un coup
  */
-export function activerCasseSite({ retourFocus } = {}) {
+export function activerCasseSite({ retourFocus, maxParticules = MAX_PARTICULES } = {}) {
   const densite = devicePixelRatio || 1;
   // Le monde couvre toute la page (coordonnées de page, en cellules) ; l'écran n'en montre qu'une partie.
   const largeur = Math.ceil(innerWidth / CELLULE);
@@ -91,6 +96,7 @@ export function activerCasseSite({ retourFocus } = {}) {
    * @returns {number} nombre de particules créées
    */
   function casser(noeud, impact) {
+    if (monde.grains.length >= maxParticules) return 0;
     const r = noeud.getBoundingClientRect();
     const [gauche, haut] = [r.left + scrollX, r.top + scrollY]; // coordonnées de page
     const rect = {
@@ -159,21 +165,30 @@ export function activerCasseSite({ retourFocus } = {}) {
     casser(cible, { x: (r.left + scrollX + r.width / 2) / CELLULE, y: (r.top + scrollY + r.height / 2) / CELLULE });
   }
 
-  /** Les plus grands blocs cassables visibles à l'écran (une carte entière plutôt que ses morceaux). */
-  function blocsALEcran(noeud, blocs = []) {
+  /** Les plus grands blocs cassables de toute la page (une carte entière plutôt que ses morceaux). */
+  function blocsDeLaPage(noeud, blocs = []) {
     for (const enfant of noeud.children) {
       if (!(enfant instanceof HTMLElement) || ignore(enfant)) continue;
-      if (!aLEcran(enfant.getBoundingClientRect())) continue;
       if (cassable(enfant)) blocs.push(enfant);
-      else blocsALEcran(enfant, blocs);
+      else blocsDeLaPage(enfant, blocs);
     }
     return blocs;
   }
 
   function toutCasser() {
-    const impact = centreEcran(); // une seule onde, partie du centre de l'écran
-    const n = blocsALEcran(document.body).reduce((total, bloc) => total + casser(bloc, impact), 0);
-    annonce.textContent = n ? `Tout l'écran part en poussière : ${n} particules !` : 'Plus rien à casser ici !';
+    // Une seule onde, partie du centre de l'écran : ce qui est loin (bas de page) part en dernier.
+    const impact = centreEcran();
+    let n = 0;
+    // Les éléments déjà cassés puis à moitié restaurés repartent aussi.
+    for (const id of elements.keys()) n += recasser(monde, id, impact);
+    // Du plus proche au plus loin : si le budget de particules est atteint, c'est le bas de page qui tient bon.
+    const distance = (bloc) => Math.abs(bloc.getBoundingClientRect().top + scrollY - impact.y * CELLULE);
+    const blocs = blocsDeLaPage(document.body).sort((a, b) => distance(a) - distance(b));
+    for (const bloc of blocs) n += casser(bloc, impact);
+    const plein = monde.grains.length >= maxParticules;
+    annonce.textContent = !n ? 'Plus rien à casser ici !'
+      : plein ? `${n} particules ! Le musée est saturé de poussière : répare un peu pour casser le reste.`
+        : `Tout le musée part en poussière : ${n} particules !`;
   }
 
   /** Répercute sur les masques les particules parties ou revenues. */
@@ -230,17 +245,17 @@ export function activerCasseSite({ retourFocus } = {}) {
     ctx.drawImage(calque, Math.round((x0 * CELLULE - scrollX) * densite), Math.round((y0 * CELLULE - scrollY) * densite), vueL * cote, vueH * cote);
   }
 
-  // Poids des débris : la page descend (ou remonte quand on répare) jusqu'à l'enfoncement voulu.
+  // Poids des débris : la page descend jusqu'à l'enfoncement voulu. Elle ne remonte jamais toute seule
+  // (réparer allège la page, mais c'est toi qui défiles) : sinon elle se bat contre ton défilement.
   const sansAnimation = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   let enfonce = 0; // px déjà descendus à cause du poids (le défilement à la main reste libre)
   let vitesseChute = 0;
   let coule = false;
 
   function glisser(ecart) {
-    if (Math.abs(ecart) < 1) return (vitesseChute = 0);
+    if (ecart < 1) return (vitesseChute = 0);
     if (sansAnimation) return ecart;
-    if (Math.sign(vitesseChute) !== Math.sign(ecart)) vitesseChute = 0;
-    vitesseChute = Math.sign(ecart) * Math.min(Math.abs(vitesseChute) + ACCEL_POIDS, VITESSE_POIDS_MAX, Math.abs(ecart));
+    vitesseChute = Math.min(vitesseChute + ACCEL_POIDS, VITESSE_POIDS_MAX, ecart);
     return vitesseChute;
   }
 
@@ -258,6 +273,7 @@ export function activerCasseSite({ retourFocus } = {}) {
     precedent = maintenant;
     definirSol(monde, (scrollY + innerHeight) / CELLULE); // le sol suit le bas de l'écran
     const cible = peser();
+    enfonce = Math.min(enfonce, cible); // allégée : la prochaine casse la refait descendre à partir d'ici
     let deplacement = 0;
     for (; retard >= PAS_MS; retard -= PAS_MS) {
       mettreAJourMasques(avancer(monde));

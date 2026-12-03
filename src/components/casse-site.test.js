@@ -121,18 +121,18 @@ describe('casse-site : mode démolition', () => {
     expect(document.querySelector('main [style*="hidden"]')).toBeNull();
   });
 
-  it("« Tout casser » pulvérise d'un coup les blocs visibles à l'écran", () => {
+  it("« Tout casser » pulvérise d'un coup tous les blocs du musée", () => {
     vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({ left: 16, top: 16, right: 80, bottom: 32, width: 64, height: 16 });
     vi.spyOn(document, 'createRange').mockReturnValue({ setStart() {}, setEnd() {}, getBoundingClientRect: () => ({ left: 16, top: 16, width: 30, height: 16 }) });
     bouton_('Tout casser').click();
     // <main> est trop petit ici pour être refusé : il part entier, avec ses enfants dedans.
     expect(document.querySelector('main').style.visibility).toBe('hidden');
     expect(bouton.style.visibility).toBe(''); // le bouton du jeu n'est jamais cassé
-    expect(barre().querySelector('[aria-live]').textContent).toMatch(/Tout l'écran part en poussière : \d+ particules/);
+    expect(barre().querySelector('[aria-live]').textContent).toMatch(/Tout le musée part en poussière : \d+ particules/);
     quitter();
   });
 
-  it("trop de débris : la page s'enfonce sous leur poids, puis remonte quand on répare", () => {
+  it("trop de débris : la page s'enfonce sous leur poids, et ne remonte pas toute seule quand on répare", () => {
     // Un gros bloc (38 % de l'écran) : bien au-delà du seuil de poids.
     vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({ left: 16, top: 16, right: 616, bottom: 516, width: 600, height: 500 });
     vi.spyOn(document, 'createRange').mockReturnValue({ setStart() {}, setEnd() {}, getBoundingClientRect: () => ({ left: 16, top: 16, width: 30, height: 16 }) });
@@ -149,10 +149,62 @@ describe('casse-site : mode démolition', () => {
     expect(pas[3]).toBeGreaterThan(pas[0]); // la page accélère, comme une chute
     const descendu = total();
 
+    expect(descendu).toBeGreaterThan(innerHeight);
+
     bouton_('Tout réparer').click();
     jouer(60, 400);
-    expect(total()).toBeCloseTo(0); // revenue exactement là où on était
-    expect(descendu).toBeGreaterThan(innerHeight);
+    expect(total()).toBe(descendu); // la page reste où elle est : on défile librement
+
+    bouton_('Tout casser').click(); // et le poids la refait plonger
+    jouer(460, 60);
+    expect(total()).toBeGreaterThan(descendu);
+    quitter();
+  });
+
+  it('« Tout casser » casse aussi ce qui est hors écran, en bas de la page', () => {
+    // Le bloc est bien plus bas que l'écran.
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({ left: 16, top: innerHeight + 200, right: 80, bottom: innerHeight + 216, width: 64, height: 16 });
+    vi.spyOn(document, 'createRange').mockReturnValue({ setStart() {}, setEnd() {}, getBoundingClientRect: () => ({ left: 16, top: 16, width: 30, height: 16 }) });
+    Object.defineProperty(document.documentElement, 'scrollHeight', { value: innerHeight * 3, configurable: true });
+    quitter();
+    quitter = activerCasseSite({ retourFocus: bouton });
+    bouton_('Tout casser').click();
+    expect(document.querySelector('main').style.visibility).toBe('hidden');
+    expect(barre().querySelector('[aria-live]').textContent).toMatch(/Tout le musée part en poussière/);
+    quitter();
+    delete document.documentElement.scrollHeight;
+  });
+
+  it('au-delà du budget de particules (mémoire), le reste du musée tient bon', () => {
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({ left: 16, top: 16, right: 80, bottom: 32, width: 64, height: 16 });
+    vi.spyOn(document, 'createRange').mockReturnValue({ setStart() {}, setEnd() {}, getBoundingClientRect: () => ({ left: 16, top: 16, width: 30, height: 16 }) });
+    quitter();
+    document.body.insertAdjacentHTML('beforeend', '<section><p>A</p></section><section><p>B</p></section>');
+    quitter = activerCasseSite({ retourFocus: bouton, maxParticules: 300 }); // 1 bloc = 256 particules
+    bouton_('Tout casser').click();
+    expect(document.querySelectorAll('[style*="hidden"]')).toHaveLength(2); // 2 blocs, puis plus de place
+    expect(barre().querySelector('[aria-live]').textContent).toMatch(/saturé de poussière/);
+    quitter();
+  });
+
+  it('un élément à moitié restauré peut être recassé par « Tout casser »', () => {
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({ left: 16, top: 16, right: 80, bottom: 32, width: 64, height: 16 });
+    vi.spyOn(document, 'createRange').mockReturnValue({ setStart() {}, setEnd() {}, getBoundingClientRect: () => ({ left: 16, top: 16, width: 30, height: 16 }) });
+    const titre = document.querySelector('h1');
+    document.elementFromPoint = () => titre;
+    const toile = document.querySelector('.casse-site-toile');
+    const pointeur = (type, x, y) => toile.dispatchEvent(new MouseEvent(type, { clientX: x, clientY: y, buttons: 1, bubbles: true }));
+    const jouer = (debut, n) => { for (let t = debut; t < debut + n; t++) rappel(t * 17); };
+    pointeur('pointerdown', 20, 20);
+    jouer(0, 300);
+    bouton_('Restaurer').click();
+    pointeur('pointerdown', 20, innerHeight - 4); // on n'en ramène qu'une partie
+    jouer(300, 100);
+    expect(titre.style.visibility).toBe('hidden'); // incomplet : toujours l'image trouée
+    bouton_('Tout casser').click();
+    // <main> (32 × 8 cellules = 256 particules) part, plus les particules du titre déjà revenues à leur place.
+    const n = Number(barre().querySelector('[aria-live]').textContent.match(/(\d+) particules/)[1]);
+    expect(n).toBeGreaterThan(256);
     quitter();
   });
 

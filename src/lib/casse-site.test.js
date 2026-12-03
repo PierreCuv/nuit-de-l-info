@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { creerMonde, desintegrer, frapper, restaurer, toutRestaurer, avancer, definirSol, charge, enfoncement, ONDE, SEUIL_POIDS } from './casse-site.js';
+import { creerMonde, desintegrer, frapper, restaurer, toutRestaurer, avancer, definirSol, recasser, charge, enfoncement, ONDE, SEUIL_POIDS } from './casse-site.js';
 
 const fixe = () => 0.5; // hasard prévisible
 /** Avance n pas et cumule les événements. */
@@ -155,6 +155,42 @@ describe('casse-site : restaurer', () => {
     expect(avancerN(monde, 100).repares).toEqual(['a']);
     expect(monde.grains).toHaveLength(8);
     expect(grilleCoherente(monde)).toBe(true);
+  });
+});
+
+describe('casse-site : recasser un élément à moitié restauré', () => {
+  function moitieRestauree() {
+    const monde = creerMonde(40, 40, fixe);
+    desintegrer(monde, 'a', { x: 10, y: 5, l: 10, h: 2 }, { x: 10, y: 5 });
+    avancerN(monde, 100);
+    // On ne ramène que la moitié gauche du tas : l'élément reste incomplet.
+    const gauche = monde.grains.filter((g) => g.x < 15);
+    for (const g of gauche) restaurer(monde, g.x, g.y, 0);
+    avancerN(monde, 60);
+    expect(etats(monde).filter((e) => e === 'place')).toHaveLength(gauche.length);
+    return monde;
+  }
+
+  it('« Tout casser » détache de nouveau les particules revenues à leur place', () => {
+    const monde = moitieRestauree();
+    const revenues = monde.grains.filter((g) => g.etat === 'place').length;
+    expect(recasser(monde, 'a', { x: 0, y: 0 })).toBe(revenues);
+    expect(monde.restants.get('a')).toBe(20);
+    const { partis } = avancerN(monde, 100);
+    expect(partis).toHaveLength(revenues);
+    expect(etats(monde).every((e) => e === 'sable')).toBe(true);
+    expect(grilleCoherente(monde)).toBe(true);
+    expect(recasser(monde, 'a', { x: 0, y: 0 })).toBe(0); // plus rien en place
+  });
+
+  it('le marteau aussi détache une partie déjà restaurée', () => {
+    const monde = moitieRestauree();
+    const avant = monde.restants.get('a');
+    expect(frapper(monde, 11, 5, 2)).toBeGreaterThan(0);
+    expect(monde.restants.get('a')).toBeGreaterThan(avant);
+    avancerN(monde, 100);
+    expect(grilleCoherente(monde)).toBe(true);
+    expect(monde.restants.get('a')).toBe(monde.grains.filter((g) => g.etat !== 'place').length);
   });
 });
 

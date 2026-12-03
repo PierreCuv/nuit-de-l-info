@@ -83,6 +83,23 @@ export function desintegrer(monde, id, rect, impact, visible = () => true) {
   return n;
 }
 
+/**
+ * Recasse un élément à moitié restauré : ses particules revenues à leur place repartent en onde.
+ * @returns {number} nombre de particules détachées
+ */
+export function recasser(monde, id, impact) {
+  let n = 0;
+  for (const g of monde.grains) {
+    if (g.id !== id || g.etat !== 'place') continue;
+    g.etat = 'attente';
+    g.delai = monde.temps + Math.floor(Math.hypot(g.x - impact.x, g.y - impact.y) * ONDE);
+    propulser(g, impact, 1 + monde.alea() * 3, monde.alea);
+    n++;
+  }
+  if (n) monde.restants.set(id, monde.restants.get(id) + n);
+  return n;
+}
+
 /** Donne à la particule une vitesse qui l'éloigne du point `depuis`, un peu vers le haut. */
 function propulser(g, depuis, force, alea) {
   const dx = g.x - depuis.x;
@@ -95,18 +112,22 @@ function propulser(g, depuis, force, alea) {
 const dans = (g, cx, cy, rayon) => (g.x - cx) ** 2 + (g.y - cy) ** 2 <= rayon ** 2;
 
 /**
- * Coup de marteau : les particules proches encore accrochées se détachent tout de suite,
+ * Coup de marteau : les particules proches encore accrochées (ou déjà restaurées) se détachent tout de suite,
  * le sable proche est soufflé en l'air.
  * @returns {number} nombre de particules touchées (0 = coup dans le vide)
  */
 export function frapper(monde, cx, cy, rayon) {
   let n = 0;
   monde.grains.forEach((g, k) => {
-    if ((g.etat !== 'attente' && g.etat !== 'sable') || !dans(g, cx, cy, rayon)) return;
+    if (g.etat === 'vol' || g.etat === 'retour' || !dans(g, cx, cy, rayon)) return;
     if (g.etat === 'sable') {
       enlever(monde, k);
       g.etat = 'vol';
     } else {
+      if (g.etat === 'place') { // déjà restaurée : elle se détache de nouveau
+        g.etat = 'attente';
+        monde.restants.set(g.id, monde.restants.get(g.id) + 1);
+      }
       g.delai = monde.temps;
     }
     propulser(g, { x: cx, y: cy }, 2 + monde.alea() * 4, monde.alea);
