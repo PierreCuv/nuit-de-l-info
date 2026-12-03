@@ -64,7 +64,7 @@ describe('chargement de la page', () => {
     vi.unstubAllGlobals();
   });
 
-  it('monte le chatbot et la mascotte Pete quand #contenu existe', async () => {
+  it('monte le chatbot et la mascotte Pit quand #contenu existe', async () => {
     vi.stubGlobal('IntersectionObserver', undefined);
     document.body.innerHTML = '<main id="contenu"><ol id="frise"></ol></main>';
     vi.resetModules();

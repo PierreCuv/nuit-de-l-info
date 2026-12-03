@@ -1,4 +1,4 @@
-/* Mascotte interactive « Pete » — Défi CESI */
+/* Mascotte interactive « Pit » — Défi CESI */
 
 .mascotte {
   position: fixed;
@@ -83,7 +83,7 @@
   display: none;
 }
 
-/* Panneau principal de Pete */
+/* Panneau principal de Pit */
 .mascotte__panneau {
   width: min(24rem, calc(100vw - 2.5rem));
   max-height: min(72vh, 36rem);
