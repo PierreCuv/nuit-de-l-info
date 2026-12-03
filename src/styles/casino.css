@@ -1,0 +1,521 @@
+/* Casino du croupier (défi CGI). Tout en CSS/SVG : aucune image ni bibliothèque (défi Red Bull). */
+:root {
+  --tapis: #0f6b3a;
+  --tapis-fonce: #0a4d29;
+  --bois: #5a2f17;
+  --or: #e8c66a;
+  --rouge-casino: #c62828;
+}
+
+/* ================= Chibi en pied de page ================= */
+.chibi-zone { display: flex; flex-direction: column; align-items: center; gap: .5rem; margin: 1rem 0; }
+.chibi { padding: 0; border: 0; background: none; cursor: pointer; border-radius: var(--rayon); transition: transform .2s; }
+.chibi:hover { transform: translateY(-4px) rotate(-2deg); }
+.chibi img { display: block; height: 140px; width: auto; }
+.chibi--secoue { animation: chibi-secoue .35s; }
+@keyframes chibi-secoue {
+  20%, 60% { transform: translateX(-6px) rotate(-4deg); }
+  40%, 80% { transform: translateX(6px) rotate(4deg); }
+}
+.chibi__bulle, .casino__bulle, .mini-croupier__bulle {
+  position: relative;
+  min-height: 1.5em;
+  margin: 0;
+  padding: .5rem 1rem;
+  border-radius: 1rem;
+  background: var(--texte);
+  color: var(--nuit);
+  font-weight: 700;
+}
+.chibi__bulle:empty, .mini-croupier__bulle:empty { visibility: hidden; }
+.chibi__bulle::after, .casino__bulle::after {
+  content: '';
+  position: absolute;
+  bottom: -8px;
+  left: 50%;
+  border: 8px solid transparent;
+  border-bottom: 0;
+  border-top-color: var(--texte);
+  transform: translateX(-50%);
+}
+
+/* ================= Frise verrouillée ================= */
+.casino-bandeau {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .75rem 1.5rem;
+  max-width: 52rem; margin: 0 auto 2.5rem; padding: 1rem 1.5rem;
+  border: 2px dashed var(--jaune); border-radius: var(--rayon);
+  background: rgb(5 15 44 / .85); text-align: center;
+}
+.casino-bandeau p { margin: 0; }
+.etape--verrouillee .carte__contenu,
+.etape--verrouillee .carte__image { opacity: .12; user-select: none; }
+.etape--verrouillee .carte::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: repeating-linear-gradient(-45deg, rgb(5 15 44 / .55) 0 6px, rgb(47 107 255 / .12) 6px 12px);
+}
+.etape--verrouillee .carte { position: relative; }
+.verrou {
+  position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; margin: 0; padding: 1rem;
+  text-align: center; font-weight: 700; color: var(--jaune);
+}
+.verrou::before { content: '🔒 '; }
+
+/* ================= Boutons ================= */
+:where(.casino, .modal, .casino-bandeau) button:not([class]) {
+  font: inherit; font-weight: 700; padding: .55rem 1.1rem;
+  border: 2px solid var(--jaune); border-radius: 999px;
+  background: var(--jaune); color: var(--nuit); cursor: pointer;
+  transition: transform .15s, background .15s;
+}
+:where(.casino, .modal, .casino-bandeau) button:not([class]):hover { background: var(--texte); transform: translateY(-2px); }
+:where(.casino, .modal) button { font: inherit; cursor: pointer; }
+
+/* ================= Jetons (SVG) ================= */
+.jeton { display: inline-block; vertical-align: middle; flex: none; border-radius: 50%; box-shadow: 0 2px 3px rgb(0 0 0 / .45); }
+.jeton__fond { fill: var(--f); }
+.jeton__coeur { fill: var(--f2); }
+.jeton__bord, .jeton__filet { stroke: var(--b, #fff); }
+.jeton__texte { fill: var(--t, #fff); font-weight: 800; font-family: system-ui, sans-serif; }
+.jeton--rouge { --f: #b71c1c; --f2: #d32f2f; }
+.jeton--bleu { --f: #0d47a1; --f2: #1e63c9; }
+.jeton--vert { --f: #1b5e20; --f2: #2e7d32; }
+.jeton--violet { --f: #4a148c; --f2: #6a1b9a; }
+.jeton--noir { --f: #111; --f2: #2a2a2a; --b: #e8c66a; --t: #e8c66a; }
+.jeton--dore { --f: #c98a12; --f2: #f3c64a; --b: #fff3c4; --t: #7a4b00; }
+
+/* ================= Fenêtres (dialog) ================= */
+.casino, .modal {
+  width: min(760px, calc(100vw - 1.5rem));
+  max-height: calc(100vh - 1.5rem);
+  padding: 0;
+  overflow: auto;
+  border: 3px solid var(--jaune);
+  border-radius: var(--rayon);
+  background: linear-gradient(160deg, var(--bleu), var(--nuit));
+  color: var(--texte);
+  box-shadow: 0 0 24px rgb(255 212 0 / .25);
+}
+.modal { width: min(940px, calc(100vw - 1.5rem)); }
+.casino::backdrop, .modal::backdrop { background: rgb(2 6 20 / .88); }
+.casino[open] { animation: zoom-entree .5s cubic-bezier(.2, .9, .3, 1.2); }
+.modal[open] { animation: modal-entree .3s ease-out; }
+@keyframes zoom-entree { from { transform: translateY(40vh) scale(.2); opacity: 0; } }
+@keyframes modal-entree { from { transform: scale(.94); opacity: 0; } }
+
+.modal__tete {
+  position: sticky; top: 0; z-index: 2;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: .75rem 1.25rem;
+  background: rgb(5 15 44 / .95);
+  border-bottom: 1px solid var(--bordure);
+}
+.modal__tete h2 { margin: 0; color: var(--jaune); font-size: 1.4rem; letter-spacing: .03em; }
+.modal__fermer {
+  width: 2.4rem; height: 2.4rem; border-radius: 50%;
+  border: 2px solid var(--jaune); background: transparent; color: var(--jaune);
+  font-size: 1.5rem; line-height: 1;
+}
+.modal__fermer:hover { background: var(--jaune); color: var(--nuit); }
+.modal__corps { padding: 1rem 1.25rem 1.5rem; }
+
+/* Barre du haut des jeux : compteurs + mini croupier */
+.jeu__barre { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: 1rem; }
+.compteurs { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0; }
+.compteur {
+  display: inline-flex; align-items: center; gap: .4rem;
+  padding: .25rem .75rem .25rem .3rem; border-radius: 999px;
+  background: rgb(0 0 0 / .35); border: 1px solid var(--bordure); font-weight: 700;
+}
+.compteur--dore { border-color: var(--or); color: #ffe08a; }
+.compteur__carte { width: 18px; height: 25px; margin-left: .35rem; border-radius: 3px; background: linear-gradient(135deg, #8fb3ff, #2f6bff); border: 2px solid #fff; }
+.mini-croupier { display: flex; flex-direction: row-reverse; align-items: flex-end; gap: .25rem; max-width: 26rem; }
+.mini-croupier img { height: 90px; width: auto; }
+.mini-croupier__bulle { font-size: .9rem; border-bottom-right-radius: .2rem; }
+.jeu__aide { color: var(--texte-doux); margin: .25rem 0 .75rem; }
+.jeu__actions { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin: .9rem 0; }
+.jeu__annonce { min-height: 1.5em; margin: .5rem 0 0; font-weight: 800; font-size: 1.1rem; color: var(--jaune); }
+.jeu__annonce[data-ton='gagne'] { color: #7dffa8; text-shadow: 0 0 12px rgb(125 255 168 / .5); }
+.jeu__annonce[data-ton='perdu'] { color: #ffb0b0; }
+
+/* Sélecteur de jetons */
+.selecteur-jetons { display: flex; flex-wrap: wrap; gap: .35rem; margin: .5rem 0; }
+.choix-jeton { padding: 2px; border: 0; border-radius: 50%; background: none; transition: transform .15s; }
+.choix-jeton:hover { transform: translateY(-3px); }
+.choix-jeton[aria-pressed='true'] { transform: translateY(-6px); box-shadow: 0 0 0 3px var(--jaune), 0 6px 14px rgb(0 0 0 / .5); }
+
+/* ================= Table du croupier (hub) ================= */
+.casino__scene {
+  position: relative; display: flex; flex-direction: column; align-items: center;
+  padding: 1rem 1rem 0;
+  background: radial-gradient(ellipse at 50% 30%, rgb(255 212 0 / .18), transparent 65%);
+}
+.casino__croupier {
+  position: relative; z-index: 0; width: 160px; height: 200px;
+  margin: .75rem 0 -70px; padding: 0; border: 0; background: none;
+}
+.casino__croupier img { position: absolute; top: 0; left: 50%; height: 230px; width: auto; transform: translateX(-50%); transition: opacity .5s; }
+.casino__croupier img:last-child { opacity: 0; }
+.casino--costume .casino__croupier img:first-child { opacity: 0; }
+.casino--costume .casino__croupier img:last-child { opacity: 1; }
+.casino__croupier--clic img { animation: croupier-clic .25s; }
+@keyframes croupier-clic { 50% { transform: translateX(-50%) scale(.95) translateY(4px); } }
+.casino__comptoir { position: relative; z-index: 1; display: block; width: 100%; max-width: 520px; height: auto; overflow: visible; }
+.casino[open] .casino__comptoir { animation: comptoir-monte .6s .2s both ease-out; }
+@keyframes comptoir-monte { from { transform: translateY(100%); } }
+.casino__panneau { padding: 1rem 1.5rem 1.5rem; }
+.casino__haut { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; margin-bottom: .75rem; }
+.casino__haut h2 { margin: 0; color: var(--jaune); }
+.casino__tuiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: .75rem; }
+.tuile {
+  display: flex; flex-direction: column; align-items: center; gap: .3rem;
+  padding: 1rem .5rem; border-radius: var(--rayon);
+  border: 2px solid rgb(255 255 255 / .15); color: var(--texte);
+  background: linear-gradient(160deg, var(--c1, #12307a), var(--c2, #071640));
+  transition: transform .2s, box-shadow .2s, border-color .2s;
+}
+.tuile:hover, .tuile:focus-visible { transform: translateY(-4px); border-color: var(--jaune); box-shadow: 0 10px 24px rgb(0 0 0 / .4), 0 0 20px rgb(255 212 0 / .25); }
+.tuile svg { width: 3.2rem; height: 3.2rem; }
+.tuile__titre { font-weight: 800; font-size: 1.05rem; }
+.tuile__sous { font-size: .8rem; color: var(--texte-doux); text-align: center; }
+.tuile--roulette { --c1: #0f6b3a; --c2: #0a3d22; }
+.tuile--blackjack { --c1: #134e2e; --c2: #08281a; }
+.tuile--machine { --c1: #8e1b1b; --c2: #3d0909; }
+.tuile--boutique { --c1: #4b2bb3; --c2: #1d0f52; }
+.tuile--classeur { --c1: #1f4fb8; --c2: #0a1d52; }
+
+/* ================= Roulette ================= */
+.roulette { display: grid; grid-template-columns: minmax(220px, 300px) 1fr; gap: 1.25rem; align-items: start; }
+.roulette__gauche { display: flex; flex-direction: column; align-items: center; gap: .75rem; }
+.roue-cadre { width: 100%; border-radius: 50%; box-shadow: 0 10px 20px rgb(0 0 0 / .6); }
+.roue { display: block; width: 100%; height: auto; }
+.roue__plateau, .roue__bille { transform-box: view-box; transform-origin: 50% 50%; }
+.roue__plateau { transition: transform 4s cubic-bezier(.15, .65, .2, 1); }
+.roue__bille { transition: transform 4s cubic-bezier(.2, .55, .15, 1); }
+.roulette__historique { display: flex; flex-wrap: wrap; justify-content: center; gap: .3rem; list-style: none; margin: 0; padding: 0; min-height: 2rem; }
+.roulette__boule { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; font-weight: 800; font-size: .85rem; border: 2px solid var(--or); }
+.roulette__boule--rouge { background: var(--rouge-casino); }
+.roulette__boule--noir { background: #151515; }
+.roulette__boule--vert { background: #0f7a3d; }
+.roulette__boule:first-child { transform: scale(1.15); box-shadow: 0 0 10px var(--jaune); }
+.roulette__total { margin: .4rem 0 0; font-weight: 700; }
+
+.tapis {
+  display: grid;
+  grid-template-columns: 1.2fr repeat(12, minmax(0, 1fr)) 1.5fr;
+  grid-template-rows: repeat(3, 2.7rem) 2.3rem 2.3rem;
+  gap: 2px; padding: 6px;
+  border-radius: 10px; background: var(--or);
+  box-shadow: 0 6px 16px rgb(0 0 0 / .4);
+}
+.tapis__case {
+  grid-column: var(--c1) / var(--c2); grid-row: var(--r1) / var(--r2);
+  position: relative; display: grid; place-items: center; min-width: 0; padding: 0;
+  border: 0; border-radius: 3px; background: var(--tapis); color: #fff; font-weight: 800; font-size: .85rem;
+}
+.tapis__case:hover { box-shadow: inset 0 0 0 3px var(--jaune); }
+.tapis__case--rouge { background: var(--rouge-casino); }
+.tapis__case--noir { background: #151515; }
+.tapis__case--vert { background: #0f7a3d; }
+.tapis__case[data-cle='rouge'] .tapis__texte { color: #ff3b3b; font-size: 1.3rem; }
+.tapis__case[data-cle='noir'] .tapis__texte { color: #000; font-size: 1.3rem; text-shadow: 0 0 2px #fff; }
+.tapis__case--gagnante { animation: case-gagnante .5s 4 alternate; }
+@keyframes case-gagnante { to { box-shadow: inset 0 0 0 4px #fff, 0 0 18px var(--jaune); } }
+.tapis__mise { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+.tapis__mise > span { position: absolute; bottom: -2px; right: 1px; font-size: .65rem; background: rgb(0 0 0 / .7); border-radius: 4px; padding: 0 3px; }
+
+/* ================= Blackjack ================= */
+.bj {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: .5rem;
+  padding: 1.25rem 1rem 1.5rem;
+  border: 12px solid var(--bois); border-radius: 30px 30px 160px 160px / 30px 30px 90px 90px;
+  background: radial-gradient(ellipse at 50% 20%, #1a8a4d, var(--tapis) 45%, var(--tapis-fonce));
+  box-shadow: inset 0 0 30px rgb(0 0 0 / .5), 0 10px 24px rgb(0 0 0 / .5);
+}
+.bj__zone { display: flex; flex-direction: column; align-items: center; gap: .4rem; min-height: 8rem; }
+.bj__label { margin: 0; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; font-size: .85rem; }
+.bj__total { display: inline-block; min-width: 2rem; margin-left: .3rem; padding: .05rem .5rem; border-radius: 999px; background: rgb(0 0 0 / .5); color: var(--jaune); }
+.bj__regle { margin: 0; color: var(--or); font-family: Georgia, serif; font-style: italic; text-align: center; font-size: .9rem; border-top: 1px solid rgb(232 198 106 / .4); border-bottom: 1px solid rgb(232 198 106 / .4); padding: .2rem 1rem; }
+.bj__main { display: flex; min-height: 6rem; perspective: 600px; }
+.bj__main > * + * { margin-left: -1.6rem; }
+.bj__cercle {
+  position: absolute; right: 1.25rem; bottom: 1.25rem;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .2rem;
+  width: 5.5rem; height: 5.5rem; border-radius: 50%;
+  border: 2px dashed var(--or); color: var(--or); font-size: .75rem; font-weight: 700; text-align: center;
+}
+.bj__mise { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin-top: .9rem; }
+
+/* Cartes à jouer */
+.cj {
+  position: relative; flex: none; width: 4.3rem; height: 6.1rem;
+  border-radius: 8px; background: #fff; color: #111;
+  box-shadow: 0 3px 8px rgb(0 0 0 / .45); border: 1px solid #ccc;
+  font-family: Georgia, serif;
+}
+.cj--rouge { color: var(--rouge-casino); }
+.cj__coin { position: absolute; display: flex; flex-direction: column; align-items: center; line-height: 1; font-size: .9rem; }
+.cj__coin b { font-weight: 700; }
+.cj__coin i { font-style: normal; font-size: .85rem; }
+.cj__coin--haut { top: 5px; left: 6px; }
+.cj__coin--bas { bottom: 5px; right: 6px; transform: rotate(180deg); }
+.cj__centre { position: absolute; inset: 0; display: grid; place-items: center; font-size: 2.1rem; }
+.cj--figure .cj__centre {
+  inset: 18px 14px; font-size: 1.3rem; font-weight: 700; border-radius: 4px;
+  border: 1px solid currentColor; background: linear-gradient(135deg, #fff6d8, #f1d98a);
+}
+.cj--dos {
+  background:
+    repeating-linear-gradient(45deg, transparent 0 6px, rgb(255 255 255 / .12) 6px 8px),
+    repeating-linear-gradient(-45deg, transparent 0 6px, rgb(255 255 255 / .12) 6px 8px),
+    linear-gradient(135deg, #1f4fb8, #0a1d52);
+  border: 4px solid #fff;
+}
+.cj--entree { animation: carte-donne .45s both cubic-bezier(.2, .8, .3, 1); }
+@keyframes carte-donne { from { transform: translate(14rem, -9rem) rotate(25deg); opacity: 0; } }
+.cj--retournee { animation: carte-retourne .45s both; }
+@keyframes carte-retourne { from { transform: rotateY(90deg); } }
+
+/* ================= Machine à sous ================= */
+.slot { width: min(100%, 440px); margin: 0 auto; position: relative; }
+.slot__fronton {
+  position: relative; margin: 0 1.5rem; padding: .7rem .5rem .5rem;
+  border-radius: 60px 60px 8px 8px;
+  background: linear-gradient(#ffd400, #e09b00); border: 4px solid #7a4b00;
+  text-align: center;
+}
+.slot__ampoules { display: flex; justify-content: space-around; }
+.slot__ampoule { width: 10px; height: 10px; border-radius: 50%; background: #fff7cf; box-shadow: 0 0 8px #fff; animation: ampoule 1s infinite; }
+.slot__ampoule:nth-child(even) { animation-delay: .5s; }
+@keyframes ampoule { 50% { background: #c47a00; box-shadow: none; } }
+.slot__titre { margin: .2rem 0 0; font: 900 2rem/1 Georgia, serif; letter-spacing: .12em; color: var(--rouge-casino); text-shadow: 2px 2px 0 #fff, 0 0 12px #fff; }
+.slot__corps {
+  position: relative; display: flex; align-items: center;
+  padding: 1rem; border-radius: 18px;
+  background: linear-gradient(90deg, #6d0f0f, #c62828 30%, #e53935 50%, #c62828 70%, #6d0f0f);
+  border: 4px solid #7a4b00; box-shadow: inset 0 0 20px rgb(0 0 0 / .45);
+}
+.slot__ecran {
+  position: relative; flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+  padding: 8px; border-radius: 10px; background: #1b1b1b; border: 4px solid var(--or);
+}
+.rouleau {
+  height: 9.6rem; overflow: hidden; border-radius: 6px;
+  background: linear-gradient(#bdbdbd, #fff 25%, #fff 75%, #bdbdbd);
+}
+.rouleau__bande { display: flex; flex-direction: column; }
+.rouleau__symbole { display: grid; place-items: center; height: 3.2rem; flex: none; font-size: 2.3rem; }
+.rouleau__bande--tourne { animation: rouleau-tourne .35s linear infinite; opacity: .85; }
+@keyframes rouleau-tourne { to { transform: translateY(-50%); } }
+.rouleau__bande--arret { animation: rouleau-arret .35s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes rouleau-arret { from { transform: translateY(-1.2rem); } }
+.slot__ligne { position: absolute; left: 4px; right: 4px; top: 50%; height: 3px; background: rgb(229 57 53 / .8); box-shadow: 0 0 6px #e53935; pointer-events: none; }
+.slot__levier {
+  position: absolute; right: -2.2rem; top: 50%; width: 2rem; height: 7rem; padding: 0;
+  transform: translateY(-80%); border: 0; background: none;
+}
+.slot__levier-tige { position: absolute; left: 50%; bottom: 0; width: 8px; height: 5.5rem; margin-left: -4px; border-radius: 4px; background: linear-gradient(90deg, #888, #eee, #888); transform-origin: bottom; transition: transform .2s; }
+.slot__levier-boule { position: absolute; left: 50%; top: 0; width: 1.9rem; height: 1.9rem; margin-left: -.95rem; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ff8a80, #c62828 60%, #7a0000); box-shadow: 0 3px 6px rgb(0 0 0 / .5); transition: transform .2s; }
+.slot__levier:hover .slot__levier-boule { transform: translateY(4px); }
+.slot__levier--tire .slot__levier-tige { transform: scaleY(-.35); }
+.slot__levier--tire .slot__levier-boule { transform: translateY(7.4rem); }
+.slot__console {
+  display: flex; align-items: center; justify-content: space-between; gap: .75rem;
+  margin: 0 .75rem; padding: .7rem 1rem; border-radius: 0 0 14px 14px;
+  background: linear-gradient(#3a3a3a, #1a1a1a); border: 4px solid #7a4b00; border-top: 0;
+}
+.slot__mise { display: flex; align-items: center; gap: .4rem; font-weight: 700; }
+.slot__mise-valeur { display: inline-block; min-width: 2.5rem; padding: .1rem .4rem; border-radius: 4px; background: #000; color: #ff5252; font-family: monospace; font-size: 1.2rem; text-align: center; }
+.slot__pas { width: 2rem; height: 2rem; border-radius: 50%; border: 2px solid var(--or); background: #222; color: var(--or); font-weight: 800; }
+.slot__jouer {
+  padding: .7rem 1.6rem; border-radius: 999px; border: 3px solid #7a4b00;
+  background: radial-gradient(circle at 40% 30%, #fff7cf, var(--jaune) 50%, #e09b00);
+  color: #7a0000; font-weight: 900; letter-spacing: .1em; box-shadow: 0 4px 0 #7a4b00;
+}
+.slot__jouer:active { transform: translateY(3px); box-shadow: 0 1px 0 #7a4b00; }
+.slot__gains { list-style: none; margin: .75rem 0 0; padding: 0; color: var(--texte-doux); font-size: .85rem; text-align: center; }
+.slot--jackpot .slot__ampoule { animation-duration: .2s; }
+.slot--jackpot .slot__titre { animation: jackpot .4s 6 alternate; }
+@keyframes jackpot { to { transform: scale(1.15); text-shadow: 0 0 20px #fff, 0 0 40px var(--jaune); } }
+
+/* ================= Cartes souvenirs (TCG) ================= */
+.souvenir {
+  --l: 9.5rem;
+  container-type: inline-size;
+  position: relative; display: block; flex: none;
+  width: var(--l); aspect-ratio: 63 / 88; overflow: hidden;
+  border-radius: 7% / 5%; color: #0a1d52; font-family: system-ui, sans-serif; text-align: left;
+  background: linear-gradient(145deg, #eef1f7, #aab3c6);
+  box-shadow: 0 6px 14px rgb(0 0 0 / .45), inset 0 0 0 2px rgb(255 255 255 / .6);
+}
+.souvenir__cadre { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 3cqi; padding: 6cqi; }
+.souvenir--rare { background: linear-gradient(145deg, #cfe0ff, #4f7ff0); }
+.souvenir--legendaire { background: linear-gradient(145deg, #fff2b0, #ffb300 55%, #ff8a00); }
+.souvenir__tete { display: flex; justify-content: space-between; align-items: baseline; font-weight: 900; }
+.souvenir__annee { font-size: 13cqi; line-height: 1; }
+.souvenir__etoiles { font-size: 8cqi; color: #fff; text-shadow: 0 0 3px #000; }
+.souvenir__art {
+  display: grid; place-items: center; aspect-ratio: 1.25; border-radius: 4cqi;
+  background: radial-gradient(circle, #12307a, #050f2c); border: 2px solid rgb(255 255 255 / .7);
+}
+.souvenir__art img { width: 62%; height: auto; border-radius: 50%; }
+.souvenir__titre { margin: 0; font-weight: 800; font-size: 8.5cqi; line-height: 1.15; }
+.souvenir__pied { display: flex; justify-content: space-between; margin-top: auto; font-size: 6.5cqi; font-weight: 700; opacity: .8; }
+.souvenir__holo {
+  position: absolute; inset: 0; pointer-events: none; opacity: .55;
+  background: linear-gradient(115deg, transparent 25%, rgb(255 255 255 / .7) 38%, rgb(255 0 200 / .35) 45%, rgb(0 255 255 / .35) 52%, transparent 65%);
+  background-size: 300% 100%; animation: holo 3.5s linear infinite;
+}
+.souvenir--legendaire .souvenir__holo { opacity: .8; }
+@keyframes holo { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+.souvenir--dos {
+  background:
+    radial-gradient(circle, rgb(255 212 0 / .25), transparent 60%),
+    repeating-conic-gradient(from 0deg at 50% 50%, #0a1d52 0 10deg, #12307a 10deg 20deg);
+}
+.souvenir--dos .souvenir__cadre {
+  justify-content: center; align-items: center; gap: 4cqi; color: var(--jaune); text-align: center;
+  font-weight: 800; font-size: 9cqi; line-height: 1.1; text-transform: uppercase;
+  border-radius: inherit; box-shadow: inset 0 0 0 4cqi #050f2c, inset 0 0 0 5.5cqi var(--jaune);
+}
+.souvenir__logo { font-size: 34cqi; line-height: 1; }
+
+/* ================= Boutique / booster ================= */
+.boutique__vitrine { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2rem; }
+.boutique__offre { flex: 1 1 18rem; max-width: 26rem; }
+.boutique__offre h3 { margin: 0 0 .5rem; color: var(--jaune); }
+.boutique__prix { display: flex; align-items: center; gap: .25rem; font-weight: 800; font-size: 1.1rem; color: #ffe08a; }
+.paquet {
+  position: relative; width: 11rem; height: 16rem; flex: none;
+}
+.paquet__haut, .paquet__corps { box-shadow: 0 14px 18px rgb(0 0 0 / .45); }
+.paquet__haut, .paquet__corps {
+  position: absolute; left: 0; right: 0;
+  background: linear-gradient(135deg, #7b4dff, #2f6bff 35%, #ff4dd8 70%, #ffd400);
+}
+.paquet__haut {
+  top: 0; height: 13%;
+  border-radius: 6px 6px 0 0;
+  mask: linear-gradient(#000, #000) top / 100% 85% no-repeat, radial-gradient(circle at 50% 100%, transparent 3px, #000 3.5px) bottom / 8px 15% repeat-x;
+}
+.paquet__corps {
+  top: 13%; bottom: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .4rem;
+  padding: 1rem; text-align: center; color: #fff; text-shadow: 0 2px 4px rgb(0 0 0 / .5);
+  border-radius: 0 0 6px 6px;
+  border-top: 2px dashed rgb(255 255 255 / .6);
+}
+.paquet__corps strong { font-size: 1.15rem; line-height: 1.1; text-transform: uppercase; letter-spacing: .05em; }
+.paquet__logo { display: grid; place-items: center; width: 4.5rem; height: 4.5rem; border-radius: 50%; background: #050f2c; color: var(--jaune); font-size: 2.8rem; box-shadow: 0 0 0 4px var(--jaune); }
+.paquet__sous { font-size: .75rem; font-weight: 700; }
+.paquet__reflet {
+  position: absolute; inset: 0; pointer-events: none; border-radius: 6px;
+  background: linear-gradient(110deg, transparent 35%, rgb(255 255 255 / .35) 50%, transparent 65%);
+  background-size: 250% 100%; animation: reflet 2.8s ease-in-out infinite;
+}
+@keyframes reflet { from { background-position: 150% 0; } to { background-position: -50% 0; } }
+.paquet--vitrine { animation: flotte 3s ease-in-out infinite; }
+@keyframes flotte { 50% { transform: translateY(-8px) rotate(-2deg); } }
+.paquet--ouvert { animation: paquet-tremble .3s, paquet-part .4s .3s forwards; }
+.paquet--ouvert .paquet__haut { animation: languette .45s forwards; }
+@keyframes paquet-tremble { 25% { transform: rotate(-4deg); } 75% { transform: rotate(4deg); } }
+@keyframes paquet-part { to { transform: translateY(6rem) scale(.8); opacity: 0; } }
+@keyframes languette { to { transform: translate(5rem, -8rem) rotate(35deg); opacity: 0; } }
+
+.boutique__paquet, .boutique__pile {
+  display: flex; flex-direction: column; align-items: center; gap: .75rem;
+  margin: 0 auto; padding: 1rem; border: 0; border-radius: var(--rayon); background: none; color: var(--texte);
+}
+.boutique__scene { display: flex; justify-content: center; min-height: 20rem; }
+.boutique__consigne { display: inline-block; padding: .4rem 1rem; border-radius: 999px; background: var(--jaune); color: var(--nuit); font-weight: 800; animation: invite 1.2s ease-in-out infinite; }
+@keyframes invite { 50% { transform: scale(1.06); } }
+.boutique__paquet:hover .paquet { transform: rotate(-3deg) scale(1.03); }
+.boutique__ouverture { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: center; gap: 1.5rem; width: 100%; }
+.boutique__pile-zone { display: flex; flex-direction: column; align-items: center; gap: .5rem; }
+.boutique__pile { position: relative; width: 10rem; height: 14rem; padding: 0; }
+.boutique__pile .souvenir {
+  position: absolute; top: 0; left: 0;
+  transform: translate(calc(var(--k) * 3px), calc(var(--k) * -3px)) rotate(calc(var(--k) * 1.5deg));
+}
+.boutique__pile:hover .souvenir:last-child { transform: translateY(-6px); }
+.boutique__reveles { display: flex; flex-wrap: wrap; justify-content: center; gap: .75rem; list-style: none; margin: 0; padding: 0; flex: 1 1 20rem; }
+.boutique__fin { display: flex; flex-direction: column; align-items: center; gap: .6rem; text-align: center; max-width: 16rem; }
+
+/* Carte qui se retourne */
+.retourne { position: relative; perspective: 900px; --l: 8.5rem; border-radius: .6rem; }
+.retourne .souvenir { --l: 8.5rem; }
+.retourne__interieur { position: relative; width: var(--l); aspect-ratio: 63 / 88; transform-style: preserve-3d; transition: transform .7s cubic-bezier(.3, 1.3, .5, 1); }
+.retourne__interieur > * { position: absolute; inset: 0; backface-visibility: hidden; }
+.retourne__interieur > .souvenir:not(.souvenir--dos) { transform: rotateY(180deg); }
+.retourne--face .retourne__interieur { transform: rotateY(180deg); }
+.retourne--rare.retourne--face { animation: lueur-rare 1s .5s; }
+.retourne--legendaire.retourne--face { animation: lueur-legendaire 1.4s .5s 2; }
+@keyframes lueur-rare { 50% { box-shadow: 0 0 22px 4px #8fb3ff; } }
+@keyframes lueur-legendaire { 50% { box-shadow: 0 0 30px 6px var(--jaune); transform: scale(1.06); } }
+.badge-nouvelle, .badge-doublon {
+  position: absolute; top: -.5rem; right: -.5rem; z-index: 2;
+  padding: .15rem .5rem; border-radius: 999px; font-size: .75rem; font-weight: 800;
+  animation: badge .4s .6s both;
+}
+.badge-nouvelle { background: #7dffa8; color: #063; }
+.badge-doublon { background: #c3cbe6; color: #0a1d52; }
+@keyframes badge { from { transform: scale(0); } }
+
+/* ================= Classeur ================= */
+.classeur {
+  position: relative; max-width: 35rem; margin: 0 auto; padding: 1rem 1rem 1rem 3rem;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #3d2516, #24150c);
+  box-shadow: inset 0 0 0 3px #5a3a22, 0 10px 24px rgb(0 0 0 / .5);
+}
+.classeur__anneaux { position: absolute; left: .7rem; top: 0; bottom: 0; display: flex; flex-direction: column; justify-content: space-around; }
+.classeur__anneaux span { width: 1.6rem; height: 1.1rem; border-radius: 999px; border: 4px solid #cfd6e6; border-left-color: #8a93a6; }
+.classeur__page {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem;
+  list-style: none; margin: 0 auto; padding: .75rem; max-width: 30rem;
+  border-radius: 8px; background: linear-gradient(#e7ebf3, #cfd6e6);
+  transform-origin: left center;
+}
+.classeur__page--tourne { animation: page-tourne .4s ease-out; }
+@keyframes page-tourne { from { transform: perspective(900px) rotateY(-25deg); opacity: .3; } }
+.pochette { position: relative; aspect-ratio: 63 / 88; border-radius: .5rem; }
+.pochette .souvenir { --l: 100%; }
+.pochette__bouton { display: block; width: 100%; height: 100%; padding: 0; border: 0; border-radius: 8px; background: none; transition: transform .2s; }
+.pochette__bouton:hover, .pochette__bouton:focus-visible { transform: translateY(-4px) rotate(-1deg); }
+.pochette--vide {
+  display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: .5rem;
+  border-radius: 8px; border: 2px dashed #8a93a6; background: rgb(255 255 255 / .35); color: #4a5266; text-align: center;
+}
+.pochette__annee { font-weight: 800; }
+.pochette__inconnue { font-size: 2.5rem; font-weight: 900; opacity: .35; }
+.pochette__statut { font-size: .7rem; }
+.pochette__nombre { position: absolute; top: -.4rem; right: -.4rem; padding: .1rem .45rem; border-radius: 999px; background: var(--rouge-casino); color: #fff; font-weight: 800; font-size: .8rem; }
+.pochette--nouvelle { animation: lueur-legendaire 1.2s 2; }
+.classeur__nav { display: flex; align-items: center; justify-content: center; gap: 1rem; margin: .75rem 0; }
+.classeur__nav button { width: 2.6rem; height: 2.6rem; border-radius: 50%; border: 2px solid var(--jaune); background: transparent; color: var(--jaune); font-size: 1.1rem; }
+.classeur__nav button:hover { background: var(--jaune); color: var(--nuit); }
+.classeur__numero { font-weight: 700; }
+.classeur__stats { margin: 0; font-weight: 700; color: var(--texte-doux); }
+
+/* ================= Petits écrans ================= */
+@media (max-width: 700px) {
+  .roulette { grid-template-columns: 1fr; }
+  .roulette__gauche { max-width: 260px; margin: 0 auto; }
+  .tapis {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) 1.6fr 1.6fr;
+    grid-template-rows: 2.4rem repeat(12, 2.1rem) 2.4rem;
+  }
+  .tapis__case { grid-column: var(--m1) / var(--m2); grid-row: var(--c1) / var(--c2); }
+  .bj__cercle { position: static; }
+  .slot__levier { right: -1.4rem; transform: translateY(-80%) scale(.8); }
+  .mini-croupier img { height: 64px; }
+  .classeur { padding-left: 2.4rem; }
+  .classeur__page { gap: .4rem; padding: .5rem; }
+}
+
+/* ================= Animations réduites ================= */
+@media (prefers-reduced-motion: reduce) {
+  .chibi, .casino, .modal, .casino *, .modal * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

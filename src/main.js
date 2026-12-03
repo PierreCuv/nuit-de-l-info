@@ -1,7 +1,7 @@
 import { cartesFrise, progression } from './lib/frise.js';
 import { creerCarte } from './components/carte.js';
+import { installerCasino } from './components/casino/casino.js';
 import { monterChatbot } from './components/chatbot.js';
-import { creerAvatar } from './components/avatar.js';
 
 /**
  * Construit la frise verticale dans `liste` et fait apparaître les étapes au fur et à mesure du défilement.
@@ -49,4 +49,4 @@ const barre = document.getElementById('progression');
 if (barre) suivreProgression(barre);
 if (document.getElementById('contenu')) monterChatbot(document.body);
 const avatarPied = document.getElementById('avatar-pied');
-if (avatarPied) avatarPied.append(creerAvatar('croupier'));
+if (avatarPied) installerCasino({ pied: avatarPied, frise: liste });
