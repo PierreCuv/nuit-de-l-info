@@ -1,8 +1,8 @@
 {
   "annee": 2039,
   "categorie": "numerique",
-  "titre": "Une IA qui appartient à tous",
+  "titre": "Bug de l'an 2000, en 2038...",
   "qui": "Une fondation mondiale de citoyens, de chercheurs et d'associations",
-  "histoire": "Elle tourne sur des machines que chacun peut visiter. Ses règles ont été votées en assemblée publique, après neuf mois de débats parfois houleux. Elle a appris à dire « je ne sais pas ».",
+  "histoire": "Le célèbre Bug de l'an 2038 frappe enfin : tous les ordinateurs du monde retournent en 1901. Les gamers sont obligés de jouer à Fortnite par télégraphe en code Morse.",
   "pourquoi": "Une technologie puissante, mais gouvernée en commun."
 }
