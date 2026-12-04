@@ -1,4 +1,4 @@
-# Publie la branche main sur GitHub Pages à chaque merge (https://pierrecuv.github.io/nuit-de-l-info/).
+# Publie la branche main sur GitHub Pages à chaque merge (https://pierrecuv.github.io/nuit-de-l-info-2026/).
 # Pages est statique : les fonctions api/ (IA) ne tournent pas ici, le site affiche ses modes de repli.
 name: Pages
 

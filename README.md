@@ -7,8 +7,8 @@
 Projet de la **Nuit de l'Info 2026** (équipe de 12). Site web statique + deux fonctions serveur pour l'IA.
 Défis partenaires relevés dans le musée : CGI, Capgemini, Red Bull, Deliwrapp, et CESI (mascotte).
 
-**Site en ligne :** https://pierrecuv.github.io/nuit-de-l-info/ (GitHub Pages, redéployé à chaque merge sur `main` ; sans les fonctions IA `api/`, qui restent prévues sur Vercel).
-· Code : <https://github.com/PierreCuv/nuit-de-l-info>
+**Site en ligne :** https://pierrecuv.github.io/nuit-de-l-info-2026/ (GitHub Pages, redéployé à chaque merge sur `main` ; sans les fonctions IA `api/`, qui restent prévues sur Vercel).
+· Code : <https://github.com/PierreCuv/nuit-de-l-info-2026>
 
 ---
 
@@ -52,8 +52,8 @@ et le pied de page le rappelle. 2026 (la Nuit de l'Info) est réel et sourcé.
 
 ### Démarrer
 ```sh
-git clone https://github.com/PierreCuv/nuit-de-l-info.git
-cd nuit-de-l-info
+git clone https://github.com/PierreCuv/nuit-de-l-info-2026.git
+cd nuit-de-l-info-2026
 npm install
 npm run dev          # http://localhost:5173/
 ```

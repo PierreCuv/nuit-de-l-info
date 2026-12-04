@@ -1,7 +1,7 @@
 // Logique pure du formulaire « Et toi, qu'inventeras-tu ? » : validation et lien de proposition.
 // Aucune donnée n'est envoyée ni stockée par le site : le visiteur envoie lui-même son idée via GitHub.
 
-export const DEPOT = 'PierreCuv/nuit-de-l-info';
+export const DEPOT = 'PierreCuv/nuit-de-l-info-2026';
 // Les idées prolongent la frise : uniquement des années après 2046 (2046 non compris).
 export const ANNEE_MIN = 2047;
 export const ANNEE_MAX = 9999;
