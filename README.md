@@ -7,7 +7,7 @@
 Projet de la **Nuit de l'Info 2026** (équipe de 12). Site web statique + deux fonctions serveur pour l'IA.
 Défis partenaires relevés dans le musée : CGI, Capgemini, Red Bull, Deliwrapp, et CESI (mascotte).
 
-**Site en ligne : à compléter** (déploiement Vercel, issue #8)
+**Site en ligne :** https://pierrecuv.github.io/nuit-de-l-info/ (GitHub Pages, redéployé à chaque merge sur `main` ; sans les fonctions IA `api/`, qui restent prévues sur Vercel).
 · Code : <https://github.com/PierreCuv/nuit-de-l-info>
 
 ---
