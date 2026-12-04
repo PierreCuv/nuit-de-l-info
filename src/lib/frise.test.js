@@ -17,8 +17,8 @@ describe('cartesFrise', () => {
 
   it('reprend la fiche de data/frise et ajoute image et alt', () => {
     const [carte] = cartesFrise(2030, 2030);
-    expect(carte.titre).toBe('Plus un seul toit sans soleil');
-    expect(carte.texte).toMatch(/^Un peintre en bâtiment/);
+    expect(carte.titre).toBe("Un Prosit aller qui termine à l'heure...");
+    expect(carte.texte).toMatch(/^Après de longues années/);
     expect(carte.image).toBe(imageParDefaut(2030));
     expect(carte.alt).toBe(''); // image par défaut décorative
     expect(carte).not.toHaveProperty('falc');
